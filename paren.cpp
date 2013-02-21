@@ -15,20 +15,21 @@ inline void print_logo() {
     puts(
 "Paren (C) 2013 Kim, Taegyoon\n\
 Press Enter key twice to evaluate.\n\
+Constants:\n\
+true false e pi\n\
 Functions:\n\
-+ - * / ^ % sqrt inc dec ++ -- floor ceil ln log10 e pi rand +' *'\n\
++ - * / ^ % sqrt inc dec ++ -- floor ceil ln log10 rand\n\
 == != < > <= >= && ||\n\
 if when for while\n\
-dup swap pop stack->string\n\
-'string [string] eval-string strlen strcat char-at chr\n\
-string double parse type get set\n\
-(list) eval-list\n\
-pr prn clear exit\n\
+'string [string] strlen strcat char-at chr\n\
+string double read-string type set\n\
+(list) eval\n\
+pr prn exit\n\
 ; end-of-line comment");
 }
 
 struct node {
-    enum {T_NIL, T_INT, T_DOUBLE, T_STRING, T_SYMBOL, T_LIST} type;
+    enum {T_NIL, T_INT, T_DOUBLE, T_BOOL, T_STRING, T_SYMBOL, T_LIST} type;
     enum builtin {PLUS, MINUS, MUL, DIV, CARET, PERCENT, SQRT, INC, DEC, PLUSPLUS, MINUSMINUS, FLOOR, CEIL, LN, LOG10, E, PI, RAND, PLUSQ, MULQ,
         EQEQ, NOTEQ, LT, GT, LTE, GTE, ANDAND, OROR,
         IF, WHEN, FOR, WHILE,
@@ -40,6 +41,7 @@ struct node {
     union {
         int v_int;
         double v_double;
+        bool v_bool;
     };
     string v_string;
     vector<node> v_list;
@@ -47,6 +49,7 @@ struct node {
     inline node(): type(T_NIL) {}
     inline node(int a): type(T_INT), v_int(a) {}
     inline node(double a): type(T_DOUBLE), v_double(a) {}
+    inline node(bool a): type(T_BOOL), v_bool(a) {}
     inline node(string &a): type(T_STRING), v_string(a) {}
     inline node(vector<node> &a): type(T_LIST), v_list(a) {}
 
@@ -56,6 +59,8 @@ struct node {
             return v_int;
         case T_DOUBLE:
             return (int) v_double;
+        case T_BOOL:
+            return (int) v_bool;
         case T_STRING:
             return atoi(v_string.c_str());
         default:
@@ -69,6 +74,8 @@ struct node {
             return v_int;
         case T_DOUBLE:
             return v_double;
+        case T_BOOL:
+            return v_bool;
         case T_STRING:
             return atof(v_string.c_str());
         default:
@@ -83,16 +90,17 @@ struct node {
             ss << v_int; break;
         case T_DOUBLE:
             ss << v_double; break;
+        case T_BOOL:
+            ss << v_bool; break;
         case T_STRING:
+        case T_SYMBOL:
             ss << v_string; break;
         case T_LIST:
             {
                 ss << '(';
-                int size = v_list.size();
-                int i = 0;
                 for (vector<node>::iterator iter = v_list.begin(); iter != v_list.end(); iter++) {
-                    ss << iter->to_str();                    
-                    if (++i != size) ss << ' ';
+                    if (iter != v_list.begin()) ss << ' ';
+                    ss << iter->to_str();
                 }
                 ss << ')';
                 break;
@@ -108,6 +116,8 @@ struct node {
             return "int";
         case T_DOUBLE:
             return "double";
+        case T_BOOL:
+            return "bool";
         case T_STRING:
             return "string";
         case T_LIST:
@@ -229,9 +239,10 @@ node eval(node &n) {
             }
             else {
                 switch(found->second) {
-                case node::PLUS:
+                case node::PLUS: // (+ X ..)
                     {
-                        if (n.v_list[1].type == node::T_INT) {
+                        node first = eval(n.v_list[1]);
+                        if (first.type == node::T_INT) {
                             int sum = 0;
                             for (vector<node>::iterator i = n.v_list.begin() + 1; i != n.v_list.end(); i++) {
                                 sum += eval(*i).to_int();
@@ -247,48 +258,110 @@ node eval(node &n) {
                         }
                         break;
                     }
-                case node::SET:
+                case node::PERCENT: { // (% DIVIDEND DIVISOR)
+                    ret = node(eval(n.v_list[1]).to_int() % eval(n.v_list[2]).to_int());
+                    break; }
+                case node::SET: // (set SYMBOL VALUE)
                     {
-                        vars[n.v_list[1].v_string] = node(n.v_list[2]);
+                        vars[n.v_list[1].v_string] = eval(n.v_list[2]);
                         break;
                     }
-                case node::FOR: // (for i 1 10 1 (prn i))
+                case node::EQEQ: { // (== X ..) short-circuit
+                    ret = node(true);
+                    node first = eval(n.v_list[1]);
+                    if (first.type == node::T_INT) {
+                        int firstv = first.v_int;
+                        for (vector<node>::iterator i = n.v_list.begin() + 2; i != n.v_list.end(); i++) {
+                            if (eval(*i).to_int() != firstv) {ret = node(false); break;}
+                        }
+                    }
+                    break; }
+                case node::LTE: { // (<= X Y)
+                    node first = eval(n.v_list[1]);
+                    node second = eval(n.v_list[2]);
+                    if (first.type == node::T_INT) {
+                        ret = node(first.v_int <= second.to_int());
+                    }
+                    else {
+                        ret = node(first.v_double <= second.to_dbl());
+                    }
+                    break; }
+                case node::OROR: { // (|| X ..) short-circuit
+                    ret = node(false);
+                    for (vector<node>::iterator i = n.v_list.begin() + 1; i != n.v_list.end(); i++) {
+                        if (eval(*i).v_bool) {ret = node(true); break;}
+                    }
+                    break; }
+                case node::WHEN: { // (when CONDITION EXPR ..)
+                    node &cond = n.v_list[1];
+                    if (eval(cond).v_bool) {
+                        int len = n.v_list.size();
+                        for (int i = 2; i < len - 1; i++) {
+                            eval(n.v_list[i]);
+                        }
+                        ret = eval(n.v_list[len - 1]); // returns last EXPR
+                    }
+                    break; }
+                case node::FOR: // (for SYMBOL START END STEP EXPR ..)
                     {
-                        if (n.v_list[2].type == node::T_INT) {                            
-                            int last = n.v_list[3].v_int;
-                            int step = n.v_list[4].v_int;
-                            node &n2 = n.v_list[5];
-                            vars[n.v_list[1].v_string] = eval(n.v_list[2]);
+                        node start = eval(n.v_list[2]);
+                        int len = n.v_list.size();
+                        if (start.type == node::T_INT) {                            
+                            int last = eval(n.v_list[3]).to_int();
+                            int step = eval(n.v_list[4]).to_int();
+                            vars[n.v_list[1].v_string] = start;
                             int &a = vars[n.v_list[1].v_string].v_int;
-                            for (;
-                                a <= last;
-                                a += step) {
-                                eval(n2);
+                            for (; a <= last; a += step) {
+                                for (int i = 5; i < len; i++) {
+                                    eval(n.v_list[i]);
+                                }
                             }
                         }
                         else {
-                            double last = n.v_list[3].v_double;
-                            double step = n.v_list[4].v_double;
-                            node &n2 = n.v_list[5];
-                            vars[n.v_list[1].v_string] = eval(n.v_list[2]);
+                            double last = eval(n.v_list[3]).v_double;
+                            double step = eval(n.v_list[4]).v_double;
+                            vars[n.v_list[1].v_string] = start;
                             double &a = vars[n.v_list[1].v_string].v_double;
-                            for (;
-                                a <= last;
-                                a += step) {
-                                eval(n2);
+                            for (; a <= last; a += step) {
+                                for (int i = 5; i < len; i++) {
+                                    eval(n.v_list[i]);
+                                }
                             }
                         }
                         break;                        
+                    }
+                case node::WHILE: { // (while CONDITION EXPR ..)
+                    node &cond = n.v_list[1];
+                    int len = n.v_list.size();
+                    while (eval(cond).v_bool) {
+                        for (int i = 2; i < len; i++) {
+                            eval(n.v_list[i]);
+                        }
+                    }
+                    break; }
+                case node::PR:
+                    {
+                        vector<node>::iterator first = n.v_list.begin() + 1;
+                        for (vector<node>::iterator i = first; i != n.v_list.end(); i++) {
+                            if (i != first) printf(" ");
+                            cout << eval(*i).to_str();
+                        }
+                        break;
                     }
                 case node::PRN:
                     {
                         vector<node>::iterator first = n.v_list.begin() + 1;
                         for (vector<node>::iterator i = first; i != n.v_list.end(); i++) {
                             if (i != first) printf(" ");
-                            printf("%s", eval(*i).to_str().c_str());
+                            cout << eval(*i).to_str();                            
                         }
                         puts("");
+                        break;
                     }
+                case node::EXIT: {
+                        puts("");
+                        exit(0);
+                        break; }
                 }
             }
             break;
@@ -318,6 +391,8 @@ void prompt2() {
 
 inline void init() {
     srand((unsigned int) time(0));
+    vars["true"] = node(true);
+    vars["false"] = node(false);
     vars["e"] = node(2.71828182845904523536);
     vars["pi"] = node(3.14159265358979323846);
 
