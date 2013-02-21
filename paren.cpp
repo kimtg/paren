@@ -9,7 +9,6 @@
 #include <cmath>
 #include <unordered_map>
 #include <ctime>
-#include <memory>
 using namespace std;
 
 inline void print_logo() {
@@ -42,14 +41,14 @@ struct node {
         int v_int;
         double v_double;
     };
-    shared_ptr<string> v_string;
-    shared_ptr<vector<node> > v_list;
+    string v_string;
+    vector<node> v_list;
 
     inline node(): type(T_NIL) {}
     inline node(int a): type(T_INT), v_int(a) {}
     inline node(double a): type(T_DOUBLE), v_double(a) {}
-    inline node(shared_ptr<string> a): type(T_STRING), v_string(a) {}
-    inline node(shared_ptr<vector<node> > a): type(T_LIST), v_list(a) {}
+    inline node(string &a): type(T_STRING), v_string(a) {}
+    inline node(vector<node> &a): type(T_LIST), v_list(a) {}
 
     inline int to_int() { // convert to int
         switch (type) {
@@ -58,7 +57,7 @@ struct node {
         case T_DOUBLE:
             return (int) v_double;
         case T_STRING:
-            return atoi(v_string->c_str());
+            return atoi(v_string.c_str());
         default:
             return 0;
         }
@@ -71,7 +70,7 @@ struct node {
         case T_DOUBLE:
             return v_double;
         case T_STRING:
-            return atof(v_string->c_str());
+            return atof(v_string.c_str());
         default:
             return 0.0;
         }
@@ -85,13 +84,13 @@ struct node {
         case T_DOUBLE:
             ss << v_double; break;
         case T_STRING:
-            ss << *v_string; break;
+            ss << v_string; break;
         case T_LIST:
             {
                 ss << '(';
-                int size = v_list->size();
+                int size = v_list.size();
                 int i = 0;
-                for (vector<node>::iterator iter = v_list->begin(); iter != v_list->end(); iter++) {
+                for (vector<node>::iterator iter = v_list.begin(); iter != v_list.end(); iter++) {
                     ss << iter->to_str();                    
                     if (++i != size) ss << ' ';
                 }
@@ -126,9 +125,9 @@ inline double rand_double() {
     return (double) rand() / ((double) RAND_MAX + 1.0);
 }
 
-shared_ptr<vector<node> > parse(string s) {
+vector<node> parse(string s) {
     s += ' '; // sentinel
-    shared_ptr<vector<node> > ret(new vector<node>());
+    vector<node> ret;
     string acc; // accumulator
     int pos = 0;
     int last = s.size() - 1;
@@ -144,22 +143,22 @@ shared_ptr<vector<node> > parse(string s) {
             if (tok.size() == 0) continue;
 
             if (tok[0] == '\'') { // left-quoted string
-                ret->push_back(node(shared_ptr<string>(new string(tok.substr(1)))));
+                ret.push_back(node(tok.substr(1)));
             } else if (tok[0] == '[') { // bracket-quoted string
-                ret->push_back(node(shared_ptr<string>(new string(tok.substr(1)))));
+                ret.push_back(node(tok.substr(1)));
             } else if (tok[0] == '(') { // list
-                ret->push_back(parse(tok.substr(1)));
+                ret.push_back(parse(tok.substr(1)));
             } else if (isdigit(tok[0]) || tok[0] == '-' && isdigit(tok[1])) { // number
                 if (tok.find('.') != string::npos || tok.find('e') != string::npos) { // double
-                    ret->push_back(node(atof(tok.c_str())));
+                    ret.push_back(node(atof(tok.c_str())));
                 } else {
-                    ret->push_back(node(atoi(tok.c_str())));
+                    ret.push_back(node(atoi(tok.c_str())));
                 }
             } else { // variable get
                 node n;
                 n.type = node::T_SYMBOL;
-                n.v_string = shared_ptr<string>(new string(tok));
-                ret->push_back(n);
+                n.v_string = tok;
+                ret.push_back(n);
             }
         } else if (acc.size() == 0 && c == '[') { // beginning of string
             int numBracket = 1;
@@ -195,11 +194,11 @@ shared_ptr<vector<node> > parse(string s) {
 }
 
 unordered_map<string, int> builtin_map;
-unordered_map<string, shared_ptr<node> > vars; // variables
+unordered_map<string, node> vars; // variables
 
-shared_ptr<node> eval(node &n) {
+node eval(node &n) {
     vector<node> stk;
-    shared_ptr<node> ret;
+    node ret;
     
     switch (n.type) {
     case node::T_NIL:
@@ -207,15 +206,14 @@ shared_ptr<node> eval(node &n) {
     case node::T_DOUBLE:
     case node::T_STRING:
         {
-            ret.reset(new node(n));
+            ret = n;
             break;
         }
     case node::T_SYMBOL:
         {
-            auto found = vars.find(*n.v_string);
+            auto found = vars.find(n.v_string);
             if (found == vars.end()) {
-                cerr << "Unknown variable: [" << *n.v_string << "]" << endl;
-                ret.reset(new node());
+                cerr << "Unknown variable: [" << n.v_string << "]" << endl;
             }
             else {
                 ret = found->second;
@@ -224,8 +222,8 @@ shared_ptr<node> eval(node &n) {
         }
     case node::T_LIST: // function
         {
-            node &func = n.v_list->at(0);
-            auto found = builtin_map.find(*func.v_string);
+            node &func = n.v_list[0];
+            auto found = builtin_map.find(func.v_string);
             if (found == builtin_map.end()) {
                 cerr << "Unknown function: [" << func.to_str() << "]" << endl;
             }
@@ -233,21 +231,63 @@ shared_ptr<node> eval(node &n) {
                 switch(found->second) {
                 case node::PLUS:
                     {
-                        if (n.v_list->at(1).type == node::T_INT) {
+                        if (n.v_list[1].type == node::T_INT) {
                             int sum = 0;
-                            for (vector<node>::iterator i = n.v_list->begin() + 1; i != n.v_list->end(); i++) {
-                                sum += eval(*i)->to_int();
+                            for (vector<node>::iterator i = n.v_list.begin() + 1; i != n.v_list.end(); i++) {
+                                sum += eval(*i).to_int();
                             }
-                            ret.reset(new node(sum));
+                            ret = node(sum);
                         }
                         else {
                             double sum = 0;
-                            for (vector<node>::iterator i = n.v_list->begin() + 1; i != n.v_list->end(); i++) {
-                                sum += eval(*i)->to_dbl();
+                            for (vector<node>::iterator i = n.v_list.begin() + 1; i != n.v_list.end(); i++) {
+                                sum += eval(*i).to_dbl();
                             }
-                            ret.reset(new node(sum));
+                            ret = node(sum);
                         }
                         break;
+                    }
+                case node::SET:
+                    {
+                        vars[n.v_list[1].v_string] = node(n.v_list[2]);
+                        break;
+                    }
+                case node::FOR: // (for i 1 10 1 (prn i))
+                    {
+                        if (n.v_list[2].type == node::T_INT) {                            
+                            int last = n.v_list[3].v_int;
+                            int step = n.v_list[4].v_int;
+                            node &n2 = n.v_list[5];
+                            vars[n.v_list[1].v_string] = eval(n.v_list[2]);
+                            int &a = vars[n.v_list[1].v_string].v_int;
+                            for (;
+                                a <= last;
+                                a += step) {
+                                eval(n2);
+                            }
+                        }
+                        else {
+                            double last = n.v_list[3].v_double;
+                            double step = n.v_list[4].v_double;
+                            node &n2 = n.v_list[5];
+                            vars[n.v_list[1].v_string] = eval(n.v_list[2]);
+                            double &a = vars[n.v_list[1].v_string].v_double;
+                            for (;
+                                a <= last;
+                                a += step) {
+                                eval(n2);
+                            }
+                        }
+                        break;                        
+                    }
+                case node::PRN:
+                    {
+                        vector<node>::iterator first = n.v_list.begin() + 1;
+                        for (vector<node>::iterator i = first; i != n.v_list.end(); i++) {
+                            if (i != first) printf(" ");
+                            printf("%s", eval(*i).to_str().c_str());
+                        }
+                        puts("");
                     }
                 }
             }
@@ -259,10 +299,10 @@ shared_ptr<node> eval(node &n) {
     return ret;
 }
 
-shared_ptr<node> eval_all(shared_ptr<vector<node> > lst) {
+node eval_all(vector<node> &lst) {
     vector<node> stk;
-    shared_ptr<node> ret(new node());
-    for (vector<node>::iterator iter = lst->begin(); iter != lst->end(); iter++) {
+    node ret;
+    for (vector<node>::iterator iter = lst.begin(); iter != lst.end(); iter++) {
         ret = eval(*iter);
     }
     return ret;
@@ -278,8 +318,8 @@ void prompt2() {
 
 inline void init() {
     srand((unsigned int) time(0));
-    vars["e"].reset(new node(2.71828182845904523536));
-    vars["pi"].reset(new node(3.14159265358979323846));
+    vars["e"] = node(2.71828182845904523536);
+    vars["pi"] = node(3.14159265358979323846);
 
     builtin_map["+"] = node::PLUS;
     builtin_map["-"] = node::MINUS;
@@ -335,7 +375,7 @@ inline void init() {
     builtin_map["exit"] = node::EXIT;
 }
 
-#define EP cout << eval_all(parse(line))->str_with_type() << endl;
+#define EP cout << eval_all(parse(line)).str_with_type() << endl;
 
 // read-eval-print loop
 void repl() {    
