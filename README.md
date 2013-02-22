@@ -14,7 +14,7 @@ Functions:
 if when for while
 'string [string] strlen strcat char-at chr
 int double string read-string type set
-(list) eval quote
+(list) eval quote fn
 pr prn exit
 ; end-of-line comment
 ```
@@ -24,6 +24,27 @@ pr prn exit
 ```
 (prn [Hello, World!])
 ```
+
+### Function ###
+```
+> ((fn (x y) (+ x y)) 1 2)
+
+3 int
+> ((fn (x) (* x 2)) 3)
+
+6 int
+> (set sum (fn (x y) (+ x y)))
+
+ nil
+> sum
+
+(fn (x y) (+ x y)) list
+> (sum 1 2)
+
+3 int
+```
+
+In a function, you cannot change outer environment.
 
 ### [Project Euler Problem 1](http://projecteuler.net/problem=1) ###
 ```
