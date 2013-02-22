@@ -19,11 +19,11 @@ Constants:\n\
 true false e pi\n\
 Functions:\n\
 + - * / ^ % sqrt inc dec ++ -- floor ceil ln log10 rand\n\
-== != < > <= >= && ||\n\
+== != < > <= >= && || !\n\
 if when for while\n\
 'string [string] strlen strcat char-at chr\n\
-string double read-string type set\n\
-(list) eval\n\
+int double string read-string type set\n\
+(list) eval quote\n\
 pr prn exit\n\
 ; end-of-line comment");
 }
@@ -31,12 +31,12 @@ pr prn exit\n\
 struct node {
     enum {T_NIL, T_INT, T_DOUBLE, T_BOOL, T_STRING, T_SYMBOL, T_LIST} type;
     enum builtin {PLUS, MINUS, MUL, DIV, CARET, PERCENT, SQRT, INC, DEC, PLUSPLUS, MINUSMINUS, FLOOR, CEIL, LN, LOG10, E, PI, RAND,
-        EQEQ, NOTEQ, LT, GT, LTE, GTE, ANDAND, OROR,
+        EQEQ, NOTEQ, LT, GT, LTE, GTE, ANDAND, OROR, NOT,
         IF, WHEN, FOR, WHILE,
-        EVAL_STRING, STRLEN, STRCAT, CHAR_AT, CHR,
-        STRING, DOUBLE, PARSE, TYPE, GET, SET,
-        EVAL_LIST,
-        PR, PRN, CLEAR, EXIT};
+        STRLEN, STRCAT, CHAR_AT, CHR,
+        INT, DOUBLE, STRING, READ_STRING, TYPE, SET,
+        EVAL, QUOTE,
+        PR, PRN, EXIT};
     union {
         int v_int;
         double v_double;
@@ -90,7 +90,7 @@ struct node {
         case T_DOUBLE:
             ss << v_double; break;
         case T_BOOL:
-            ss << v_bool; break;
+            ss << (v_bool ? "true" : "false"); break;
         case T_STRING:
         case T_SYMBOL:
             ss << v_string; break;
@@ -142,7 +142,7 @@ vector<node> parse(string s) {
     int last = s.size() - 1;
     for (;pos <= last; pos++) {
         char c = s[pos];
-        if (c == ' ' || c == '\r' || c == '\n' || c == ';') {
+        if (c == ' ' || c == '\t' || c == '\r' || c == '\n' || c == ';') {
             if (c == ';') { // end-of-line comment
                 pos++;
                 while (pos <= last && s[pos] != '\n') pos++;
@@ -316,8 +316,70 @@ node eval(node &n) {
                             return node(acc);
                         }
                     }
+                case node::CARET: { // (^ BASE EXPONENT)
+                    return node(pow(eval(n.v_list[1]).to_dbl(), eval(n.v_list[2]).to_dbl()));}
                 case node::PERCENT: { // (% DIVIDEND DIVISOR)
                     return node(eval(n.v_list[1]).to_int() % eval(n.v_list[2]).to_int());}
+                case node::SQRT: { // (sqrt X)
+                    return node(sqrt(eval(n.v_list[1]).to_dbl()));}
+                case node::INC: { // (inc X)
+                        int len = n.v_list.size();
+                        if (len <= 1) return node(0);
+                        node first = eval(n.v_list[1]);
+                        if (first.type == node::T_INT) {
+                            return node(first.v_int + 1);
+                        }
+                        else {
+                            return node(first.v_double + 1.0);
+                        }
+                    }
+                case node::DEC: { // (dec X)
+                        int len = n.v_list.size();
+                        if (len <= 1) return node(0);
+                        node first = eval(n.v_list[1]);
+                        if (first.type == node::T_INT) {
+                            return node(first.v_int - 1);
+                        }
+                        else {
+                            return node(first.v_double - 1.0);
+                        }
+                    }
+                case node::PLUSPLUS: { // (++ X)
+                        int len = n.v_list.size();
+                        if (len <= 1) return node(0);
+                        node first = eval(n.v_list[1]);
+                        if (first.type == node::T_INT) {
+                            vars[n.v_list[1].v_string].v_int++;
+                            return node();
+                        }
+                        else {
+                            vars[n.v_list[1].v_string].v_double++;
+                            return node();
+                        }
+                    }
+                case node::MINUSMINUS: { // (-- X)
+                        int len = n.v_list.size();
+                        if (len <= 1) return node(0);
+                        node first = eval(n.v_list[1]);
+                        if (first.type == node::T_INT) {
+                            vars[n.v_list[1].v_string].v_int--;
+                            return node();
+                        }
+                        else {
+                            vars[n.v_list[1].v_string].v_double--;
+                            return node();
+                        }
+                    }
+                case node::FLOOR: { // (floor X)
+                    return node(floor(eval(n.v_list[1]).to_dbl()));}
+                case node::CEIL: { // (ceil X)
+                    return node(ceil(eval(n.v_list[1]).to_dbl()));}
+                case node::LN: { // (ln X)
+                    return node(log(eval(n.v_list[1]).to_dbl()));}
+                case node::LOG10: { // (log10 X)
+                    return node(log10(eval(n.v_list[1]).to_dbl()));}
+                case node::RAND: { // (rand)
+                    return node(rand_double());}
                 case node::SET: // (set SYMBOL VALUE)
                     {
                         vars[n.v_list[1].v_string] = eval(n.v_list[2]);
@@ -332,6 +394,33 @@ node eval(node &n) {
                         }
                     }
                     return node(true);}
+                case node::NOTEQ: { // (!= X ..) short-circuit                    
+                    node first = eval(n.v_list[1]);
+                    if (first.type == node::T_INT) {
+                        int firstv = first.v_int;
+                        for (vector<node>::iterator i = n.v_list.begin() + 2; i != n.v_list.end(); i++) {
+                            if (eval(*i).to_int() == firstv) {return node(false);}
+                        }
+                    }
+                    return node(true);}
+                case node::LT: { // (< X Y)
+                    node first = eval(n.v_list[1]);
+                    node second = eval(n.v_list[2]);
+                    if (first.type == node::T_INT) {
+                        return node(first.v_int < second.to_int());
+                    }
+                    else {
+                        return node(first.v_double < second.to_dbl());
+                    }}
+                case node::GT: { // (> X Y)
+                    node first = eval(n.v_list[1]);
+                    node second = eval(n.v_list[2]);
+                    if (first.type == node::T_INT) {
+                        return node(first.v_int > second.to_int());
+                    }
+                    else {
+                        return node(first.v_double > second.to_dbl());
+                    }}
                 case node::LTE: { // (<= X Y)
                     node first = eval(n.v_list[1]);
                     node second = eval(n.v_list[2]);
@@ -341,11 +430,35 @@ node eval(node &n) {
                     else {
                         return node(first.v_double <= second.to_dbl());
                     }}
+                case node::GTE: { // (>= X Y)
+                    node first = eval(n.v_list[1]);
+                    node second = eval(n.v_list[2]);
+                    if (first.type == node::T_INT) {
+                        return node(first.v_int >= second.to_int());
+                    }
+                    else {
+                        return node(first.v_double >= second.to_dbl());
+                    }}
+                case node::ANDAND: { // (&& X ..) short-circuit
+                    for (vector<node>::iterator i = n.v_list.begin() + 1; i != n.v_list.end(); i++) {
+                        if (!eval(*i).v_bool) {return node(false);}
+                    }
+                    return node(true);}
                 case node::OROR: { // (|| X ..) short-circuit
                     for (vector<node>::iterator i = n.v_list.begin() + 1; i != n.v_list.end(); i++) {
                         if (eval(*i).v_bool) {return node(true);}
                     }
                     return node(false);}
+                case node::NOT: { // (! X)
+                    return node(!(eval(n.v_list[1]).v_bool));}
+                case node::IF: { // (if CONDITION THEN_EXPR ELSE_EXPR)
+                    node &cond = n.v_list[1];
+                    if (eval(cond).v_bool) {
+                        return eval(n.v_list[2]);
+                    }
+                    else {
+                        return eval(n.v_list[3]);
+                    }}
                 case node::WHEN: { // (when CONDITION EXPR ..)
                     node &cond = n.v_list[1];
                     if (eval(cond).v_bool) {
@@ -365,9 +478,18 @@ node eval(node &n) {
                             int step = eval(n.v_list[4]).to_int();
                             vars[n.v_list[1].v_string] = start;
                             int &a = vars[n.v_list[1].v_string].v_int;
-                            for (; a <= last; a += step) {
-                                for (int i = 5; i < len; i++) {
-                                    eval(n.v_list[i]);
+                            if (step >= 0) {
+                                for (; a <= last; a += step) {
+                                    for (int i = 5; i < len; i++) {
+                                        eval(n.v_list[i]);
+                                    }
+                                }
+                            }
+                            else {
+                                for (; a >= last; a += step) {
+                                    for (int i = 5; i < len; i++) {
+                                        eval(n.v_list[i]);
+                                    }
                                 }
                             }
                         }
@@ -376,9 +498,18 @@ node eval(node &n) {
                             double step = eval(n.v_list[4]).v_double;
                             vars[n.v_list[1].v_string] = start;
                             double &a = vars[n.v_list[1].v_string].v_double;
-                            for (; a <= last; a += step) {
-                                for (int i = 5; i < len; i++) {
-                                    eval(n.v_list[i]);
+                            if (step >= 0) {
+                                for (; a <= last; a += step) {
+                                    for (int i = 5; i < len; i++) {
+                                        eval(n.v_list[i]);
+                                    }
+                                }
+                            }
+                            else {
+                                for (; a >= last; a += step) {
+                                    for (int i = 5; i < len; i++) {
+                                        eval(n.v_list[i]);
+                                    }
                                 }
                             }
                         }
@@ -393,7 +524,38 @@ node eval(node &n) {
                         }
                     }
                     return node(); }
-                case node::PR:
+                case node::STRLEN: { // (strlen X)
+                    return node((int) eval(n.v_list[1]).v_string.size());}
+                case node::STRCAT: { // (strcat X ..)
+                    int len = n.v_list.size();
+                    if (len <= 1) return node("");
+                    node first = eval(n.v_list[1]);
+                    string acc = first.to_str();
+                    for (vector<node>::iterator i = n.v_list.begin() + 2; i != n.v_list.end(); i++) {
+                        acc += eval(*i).to_str();
+                    }
+                    return node(acc);}
+                case node::CHAR_AT: { // (char-at X)
+                    return node(eval(n.v_list[1]).v_string[eval(n.v_list[2]).v_int]);}
+                case node::CHR: { // (chr X)
+                    char temp[2] = " ";
+                    temp[0] = (char) eval(n.v_list[1]).v_int;
+                    return node(string(temp));}
+                case node::STRING: { // (string X)
+                    return node(eval(n.v_list[1]).to_str());}
+                case node::DOUBLE: { // (double X)
+                    return node(eval(n.v_list[1]).to_dbl());}
+                case node::INT: { // (int X)
+                    return node(eval(n.v_list[1]).to_int());}
+                case node::READ_STRING: { // (read-string X)
+                    return node(parse(eval(n.v_list[1]).to_str())[0]);}
+                case node::TYPE: { // (type X)
+                    return node(eval(n.v_list[1]).type_str());}
+                case node::EVAL: { // (eval X)
+                    return node(eval(eval(n.v_list[1])));}
+                case node::QUOTE: { // (quote X)
+                    return n.v_list[1];}
+                case node::PR: // (pr X ..)
                     {
                         vector<node>::iterator first = n.v_list.begin() + 1;
                         for (vector<node>::iterator i = first; i != n.v_list.end(); i++) {
@@ -402,7 +564,7 @@ node eval(node &n) {
                         }
                         return node();
                     }
-                case node::PRN:
+                case node::PRN: // (prn X ..)
                     {
                         vector<node>::iterator first = n.v_list.begin() + 1;
                         for (vector<node>::iterator i = first; i != n.v_list.end(); i++) {
@@ -429,12 +591,12 @@ node eval(node &n) {
 }
 
 node eval_all(vector<node> &lst) {
-    vector<node> stk;
+    int last = lst.size() - 1;
     node ret;
-    for (vector<node>::iterator iter = lst.begin(); iter != lst.end(); iter++) {
-        ret = eval(*iter);
+    for (int i = 0; i < last; i++) {
+        eval(lst[i]);
     }
-    return ret;
+    return eval(lst[last]);
 }
 
 void prompt() {
@@ -478,6 +640,7 @@ inline void init() {
     builtin_map[">="] = node::GTE;
     builtin_map["&&"] = node::ANDAND;
     builtin_map["||"] = node::OROR;
+    builtin_map["!"] = node::NOT;
     builtin_map["if"] = node::IF;
     builtin_map["when"] = node::WHEN;
     builtin_map["for"] = node::FOR;
@@ -486,17 +649,16 @@ inline void init() {
     builtin_map["strcat"] = node::STRCAT;
     builtin_map["char-at"] = node::CHAR_AT;
     builtin_map["chr"] = node::CHR;
-    builtin_map["string"] = node::STRING;
+    builtin_map["int"] = node::INT;
     builtin_map["double"] = node::DOUBLE;
-    builtin_map["parse"] = node::PARSE;
+    builtin_map["string"] = node::STRING;
+    builtin_map["read-string"] = node::READ_STRING;
     builtin_map["type"] = node::TYPE;
-    builtin_map["eval-string"] = node::EVAL_STRING;
-    builtin_map["eval-list"] = node::EVAL_LIST;
-    builtin_map["get"] = node::GET;
+    builtin_map["eval"] = node::EVAL;
+    builtin_map["quote"] = node::QUOTE;
     builtin_map["set"] = node::SET;
     builtin_map["pr"] = node::PR;
     builtin_map["prn"] = node::PRN;
-    builtin_map["clear"] = node::CLEAR;
     builtin_map["exit"] = node::EXIT;
 }
 

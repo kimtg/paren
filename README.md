@@ -4,15 +4,17 @@
 
 ## Reference ##
 ```
+Paren (C) 2013 Kim, Taegyoon
+Press Enter key twice to evaluate.
 Constants:
-e pi
+true false e pi
 Functions:
 + - * / ^ % sqrt inc dec ++ -- floor ceil ln log10 rand
-== != < > <= >= && ||
+== != < > <= >= && || !
 if when for while
 'string [string] strlen strcat char-at chr
-string double read-string type set
-(list) eval
+int double string read-string type set
+(list) eval quote
 pr prn exit
 ; end-of-line comment
 ```
@@ -48,49 +50,39 @@ pr prn exit
 ```
 => 4613732
 
-### [Project Euler Problem 3](http://projecteuler.net/problem=3) ###
-```
-600851475143 'num set
-1 'p set
-  (num 1 >)
-  ('p ++
-  (num p % 0 ==)
-    (num p / 'num set) while)
-  while
-p prn
-```
-=> 6857
-
 ### [Project Euler Problem 4](http://projecteuler.net/problem=4) ###
 ```
-0 'maxP set
-'i 100 999 1 (
-  'j 100 999 1 (
-    i j * 'p set
-    p string 'ps set
-    ps strlen 'len set
-    len 2 / 'to set
-    1 'pal set
-    0 'k set
-    len dec 'k2 set
-      (k to < pal &&)
-      (ps k char-at
-      ps k2 char-at != (0 'pal set) when
-      'k ++
-      'k2 --) while
-    pal (p maxP > (p 'maxP set) when) when) for) for
-maxP prn
+(set maxP 0)
+(for i 100 999 1
+  (for j 100 999 1	
+    (set p (* i j))
+    (set ps (string p))
+    (set len (strlen ps))
+    (set to (/ len 2))
+    (set pal true)
+    (set k 0)
+    (set k2 (dec len))
+    (while
+      (&& (< k to) pal)
+	  (when (!= (char-at ps k) (char-at ps k2))
+		(set pal false))
+	  (++ k)
+	  (-- k2))
+	(when pal
+	  (when (> p maxP)
+		(set maxP p)))))
+(prn maxP)
 ```
 => 906609
 
 ### [99 Bottles of Beer](http://en.wikipedia.org/wiki/99_Bottles_of_Beer) ###
 ```
-'i 99 1 -1 
-  (i pr
-  [ bottles of beer on the wall, ] pr
-  i pr
-  [ bottles of beer.] prn
-  [Take one down and pass it around, ] pr
-  i dec pr
-  [ bottle of beer on the wall.] prn) for
+(for i 99 1 -1
+  (pr i)
+  (pr [ bottles of beer on the wall, ])
+  (pr i)
+  (prn [ bottles of beer.])
+  (pr [Take one down and pass it around, ])
+  (pr (dec i))
+  (prn [ bottle of beer on the wall.]))
 ```
