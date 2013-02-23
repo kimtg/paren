@@ -691,7 +691,9 @@ inline void init() {
     builtin_map["exit"] = node::EXIT;
 }
 
-#define EP cout << eval_all(parse(line), global_env).str_with_type() << endl;
+inline void eval_print(string &line) {
+    cout << eval_all(parse(line), global_env).str_with_type() << endl;
+}
 
 // read-eval-print loop
 void repl() {    
@@ -699,19 +701,19 @@ void repl() {
         prompt();
         string line;
         if (!getline(cin, line)) {
-            EP
+            eval_print(line);
             return;
         }
         string line2;
         while (true) {
             prompt2();
             if (!getline(cin, line2)) {
-                EP
+                eval_print(line);
                 return;
             }
             line += '\n' + line2;
             if (line2.size() == 0) {
-                EP
+                eval_print(line);
                 break;
             }
         }
