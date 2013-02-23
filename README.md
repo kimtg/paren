@@ -53,6 +53,21 @@ false bool
 true bool
 ```
 
+#### Recursion ####
+```
+> (set factorial (fn (x) (if (<= x 1) x (* x (factorial (dec x))))))
+
+ nil
+> (for i 1 5 1 (prn i (factorial i)))
+
+1 1
+2 2
+3 6
+4 24
+5 120
+ nil
+```
+
 In a function, you cannot change outer environment.
 
 ### [Project Euler Problem 1](http://projecteuler.net/problem=1) ###
