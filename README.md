@@ -42,6 +42,15 @@ pr prn exit
 > (sum 1 2)
 
 3 int
+> (set even? (fn (x) (== 0 (% x 2))))
+
+ nil
+> (even? 3)
+
+false bool
+> (even? 4)
+
+true bool
 ```
 
 In a function, you cannot change outer environment.
