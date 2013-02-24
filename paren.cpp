@@ -8,34 +8,18 @@
 #include <cstdlib>
 #include <cmath>
 #include <unordered_map>
+#include <map>
 #include <ctime>
 using namespace std;
 
-inline void print_logo() {
-    puts(
-"Paren (C) 2013 Kim, Taegyoon\n\
-Press Enter key twice to evaluate.\n\
-Constants:\n\
-true false e pi\n\
-Functions:\n\
-+ - * / ^ % sqrt inc dec ++ -- floor ceil ln log10 rand\n\
-== != < > <= >= && || !\n\
-if when for while\n\
-'string [string] strlen strcat char-at chr\n\
-int double string read-string type set\n\
-(list) eval quote fn\n\
-pr prn exit\n\
-; end-of-line comment");
-}
-
 struct node {
     enum {T_NIL, T_INT, T_DOUBLE, T_BOOL, T_STRING, T_SYMBOL, T_LIST} type;
-    enum builtin {PLUS, MINUS, MUL, DIV, CARET, PERCENT, SQRT, INC, DEC, PLUSPLUS, MINUSMINUS, FLOOR, CEIL, LN, LOG10, E, PI, RAND,
+    enum builtin {PLUS, MINUS, MUL, DIV, CARET, PERCENT, SQRT, INC, DEC, PLUSPLUS, MINUSMINUS, FLOOR, CEIL, LN, LOG10, RAND,
         EQEQ, NOTEQ, LT, GT, LTE, GTE, ANDAND, OROR, NOT,
         IF, WHEN, FOR, WHILE,
         STRLEN, STRCAT, CHAR_AT, CHR,
         INT, DOUBLE, STRING, READ_STRING, TYPE, SET,
-        EVAL, QUOTE, FN,
+        EVAL, QUOTE, FN, LIST, APPLY, MAP, FILTER, RANGE,
         PR, PRN, EXIT};
     union {
         int v_int;
@@ -67,7 +51,7 @@ struct node {
         }
     }
 
-    inline double to_dbl() { // convert to double
+    inline double to_double() { // convert to double
         switch (type) {
         case T_INT:
             return v_int;
@@ -128,7 +112,7 @@ struct node {
         }
     }
     inline string str_with_type() {
-        return to_str() + ' ' + type_str();
+        return to_str() + " : " + type_str();
     }    
 };
 
@@ -277,7 +261,7 @@ node eval(node &n, unordered_map<string, node> &env) {
                         else {
                             double sum = first.v_double;
                             for (vector<node>::iterator i = n.v_list.begin() + 2; i != n.v_list.end(); i++) {
-                                sum += eval(*i, env).to_dbl();
+                                sum += eval(*i, env).to_double();
                             }
                             return node(sum);
                         }
@@ -297,7 +281,7 @@ node eval(node &n, unordered_map<string, node> &env) {
                         else {
                             double sum = first.v_double;
                             for (vector<node>::iterator i = n.v_list.begin() + 2; i != n.v_list.end(); i++) {
-                                sum -= eval(*i, env).to_dbl();
+                                sum -= eval(*i, env).to_double();
                             }
                             return node(sum);
                         }
@@ -317,7 +301,7 @@ node eval(node &n, unordered_map<string, node> &env) {
                         else {
                             double sum = first.v_double;
                             for (vector<node>::iterator i = n.v_list.begin() + 2; i != n.v_list.end(); i++) {
-                                sum *= eval(*i, env).to_dbl();
+                                sum *= eval(*i, env).to_double();
                             }
                             return node(sum);
                         }
@@ -337,17 +321,17 @@ node eval(node &n, unordered_map<string, node> &env) {
                         else {
                             double acc = first.v_double;
                             for (vector<node>::iterator i = n.v_list.begin() + 2; i != n.v_list.end(); i++) {
-                                acc /= eval(*i, env).to_dbl();
+                                acc /= eval(*i, env).to_double();
                             }
                             return node(acc);
                         }
                     }
                 case node::CARET: { // (^ BASE EXPONENT)
-                    return node(pow(eval(n.v_list[1], env).to_dbl(), eval(n.v_list[2], env).to_dbl()));}
+                    return node(pow(eval(n.v_list[1], env).to_double(), eval(n.v_list[2], env).to_double()));}
                 case node::PERCENT: { // (% DIVIDEND DIVISOR)
                     return node(eval(n.v_list[1], env).to_int() % eval(n.v_list[2], env).to_int());}
                 case node::SQRT: { // (sqrt X)
-                    return node(sqrt(eval(n.v_list[1], env).to_dbl()));}
+                    return node(sqrt(eval(n.v_list[1], env).to_double()));}
                 case node::INC: { // (inc X)
                         int len = n.v_list.size();
                         if (len <= 1) return node(0);
@@ -397,13 +381,13 @@ node eval(node &n, unordered_map<string, node> &env) {
                         }
                     }
                 case node::FLOOR: { // (floor X)
-                    return node(floor(eval(n.v_list[1], env).to_dbl()));}
+                    return node(floor(eval(n.v_list[1], env).to_double()));}
                 case node::CEIL: { // (ceil X)
-                    return node(ceil(eval(n.v_list[1], env).to_dbl()));}
+                    return node(ceil(eval(n.v_list[1], env).to_double()));}
                 case node::LN: { // (ln X)
-                    return node(log(eval(n.v_list[1], env).to_dbl()));}
+                    return node(log(eval(n.v_list[1], env).to_double()));}
                 case node::LOG10: { // (log10 X)
-                    return node(log10(eval(n.v_list[1], env).to_dbl()));}
+                    return node(log10(eval(n.v_list[1], env).to_double()));}
                 case node::RAND: { // (rand)
                     return node(rand_double());}
                 case node::SET: // (set SYMBOL VALUE)
@@ -422,7 +406,7 @@ node eval(node &n, unordered_map<string, node> &env) {
                     else {
                         double firstv = first.v_double;
                         for (vector<node>::iterator i = n.v_list.begin() + 2; i != n.v_list.end(); i++) {
-                            if (eval(*i, env).to_dbl() != firstv) {return node(false);}
+                            if (eval(*i, env).to_double() != firstv) {return node(false);}
                         }
                     }
                     return node(true);}
@@ -437,7 +421,7 @@ node eval(node &n, unordered_map<string, node> &env) {
                     else {
                         double firstv = first.v_double;
                         for (vector<node>::iterator i = n.v_list.begin() + 2; i != n.v_list.end(); i++) {
-                            if (eval(*i, env).to_dbl() == firstv) {return node(false);}
+                            if (eval(*i, env).to_double() == firstv) {return node(false);}
                         }
                     }
                     return node(true);}
@@ -448,7 +432,7 @@ node eval(node &n, unordered_map<string, node> &env) {
                         return node(first.v_int < second.to_int());
                     }
                     else {
-                        return node(first.v_double < second.to_dbl());
+                        return node(first.v_double < second.to_double());
                     }}
                 case node::GT: { // (> X Y)
                     node first = eval(n.v_list[1], env);
@@ -457,7 +441,7 @@ node eval(node &n, unordered_map<string, node> &env) {
                         return node(first.v_int > second.to_int());
                     }
                     else {
-                        return node(first.v_double > second.to_dbl());
+                        return node(first.v_double > second.to_double());
                     }}
                 case node::LTE: { // (<= X Y)
                     node first = eval(n.v_list[1], env);
@@ -466,7 +450,7 @@ node eval(node &n, unordered_map<string, node> &env) {
                         return node(first.v_int <= second.to_int());
                     }
                     else {
-                        return node(first.v_double <= second.to_dbl());
+                        return node(first.v_double <= second.to_double());
                     }}
                 case node::GTE: { // (>= X Y)
                     node first = eval(n.v_list[1], env);
@@ -475,7 +459,7 @@ node eval(node &n, unordered_map<string, node> &env) {
                         return node(first.v_int >= second.to_int());
                     }
                     else {
-                        return node(first.v_double >= second.to_dbl());
+                        return node(first.v_double >= second.to_double());
                     }}
                 case node::ANDAND: { // (&& X ..) short-circuit
                     for (vector<node>::iterator i = n.v_list.begin() + 1; i != n.v_list.end(); i++) {
@@ -582,7 +566,7 @@ node eval(node &n, unordered_map<string, node> &env) {
                 case node::STRING: { // (string X)
                     return node(eval(n.v_list[1], env).to_str());}
                 case node::DOUBLE: { // (double X)
-                    return node(eval(n.v_list[1], env).to_dbl());}
+                    return node(eval(n.v_list[1], env).to_double());}
                 case node::INT: { // (int X)
                     return node(eval(n.v_list[1], env).to_int());}
                 case node::READ_STRING: { // (read-string X)
@@ -595,6 +579,75 @@ node eval(node &n, unordered_map<string, node> &env) {
                     return n.v_list[1];}
                 case node::FN: { // (fn (ARGUMENT ..) BODY) => evaluates to self
                     return n.v_list;}
+                case node::LIST: { // (list X ..)
+                    vector<node> ret;
+                    for (unsigned int i = 1; i < n.v_list.size(); i++) {
+                        ret.push_back(eval(n.v_list[i], env));
+                    }
+                    return node(ret);}
+                case node::APPLY: { // (apply FUNC LIST)
+                    vector<node> expr;
+                    node f = eval(n.v_list[1], env);
+                    expr.push_back(f);
+                    vector<node> lst = eval(n.v_list[2], env).v_list;
+                    for (unsigned int i = 0; i < lst.size(); i++) {
+                        expr.push_back(lst.at(i));
+                    }                    
+                    return eval(node(expr), env);
+                }
+                case node::MAP: { // (map FUNC LIST)
+                    node f = eval(n.v_list.at(1), env);
+                    vector<node> lst = eval(n.v_list.at(2), env).v_list;
+                    vector<node> acc;
+                    for (unsigned int i = 0; i < lst.size(); i++) {
+                        vector<node> expr;
+                        expr.push_back(f);
+                        expr.push_back(lst.at(i)); // (FUNC ITEM)
+                        acc.push_back(eval(node(expr), env));
+                    }                    
+                    return node(acc);
+                }
+                case node::FILTER: { // (filter FUNC LIST)
+                    node f = eval(n.v_list.at(1), env);
+                    vector<node> lst = eval(n.v_list.at(2), env).v_list;
+                    vector<node> acc;
+                    for (unsigned int i = 0; i < lst.size(); i++) {
+                        vector<node> expr; // (FUNC ITEM)
+                        node item = lst.at(i);
+                        expr.push_back(f);
+                        expr.push_back(item);
+                        node ret = eval(node(expr), env);
+                        if (ret.v_bool) acc.push_back(item);
+                    }                    
+                    return node(acc);
+                }
+                case node::RANGE: { // (range START END STEP)
+                    node start = eval(n.v_list.at(1), env);                    
+                    vector<node> ret;
+                    if (start.type == node::T_INT) {
+                        int a = eval(n.v_list.at(1), env).v_int;
+                        int last = eval(n.v_list.at(2), env).v_int;
+                        int step = eval(n.v_list.at(3), env).v_int;
+                        if (step >= 0) {
+                            for (; a <= last; a += step) {
+                                ret.push_back(node(a));}}
+                        else {
+                            for (; a >= last; a += step) {
+                                ret.push_back(node(a));}}
+                    }
+                    else {
+                        double a = eval(n.v_list.at(1), env).v_double;
+                        double last = eval(n.v_list.at(2), env).v_double;
+                        double step = eval(n.v_list.at(3), env).v_double;
+                        if (step >= 0) {
+                            for (; a <= last; a += step) {
+                                ret.push_back(node(a));}}
+                        else {
+                            for (; a >= last; a += step) {
+                                ret.push_back(node(a));}}
+                    }
+                    return node(ret);
+                }
                 case node::PR: // (pr X ..)
                     {
                         vector<node>::iterator first = n.v_list.begin() + 1;
@@ -632,12 +685,49 @@ node eval(node &n, unordered_map<string, node> &env) {
 
 node eval_all(vector<node> &lst, unordered_map<string, node> &env) {
     int last = lst.size() - 1;
-    node ret;
+    if (last < 0) return node();
     for (int i = 0; i < last; i++) {
         eval(lst[i], env);
     }
     return eval(lst[last], env);
 }
+
+void print_symbols() {
+    int i = 0;    
+    map<string, node> ordered(global_env.begin(), global_env.end());
+    for (auto iter = ordered.begin(); iter != ordered.end(); iter++) {
+        printf(" %s", iter->first.c_str());
+        i++;
+        if (i % 10 == 0) puts("");
+    }
+    puts("");
+}
+    
+void print_functions() {
+    int i = 0;
+    map<string, int> ordered(builtin_map.begin(), builtin_map.end());
+    for (auto iter = ordered.begin(); iter != ordered.end(); iter++) {
+        printf(" %s", iter->first.c_str());
+        i++;
+        if (i % 10 == 0) puts("");
+    }
+    puts("");
+}
+    
+void print_logo() {
+    puts(
+"Parenj (C) 2013 Kim, Taegyoon\n\
+Press Enter key twice to evaluate.");
+    puts(
+        "Predefined Symbols:");
+    print_symbols();
+    puts(
+        "Functions:");
+    print_functions();
+    puts(
+"Etc.:\n\
+(list) [string] ; end-of-line comment");
+} 
 
 void prompt() {
     printf("> ");
@@ -651,8 +741,8 @@ inline void init() {
     srand((unsigned int) time(0));
     global_env["true"] = node(true);
     global_env["false"] = node(false);
-    global_env["e"] = node(2.71828182845904523536);
-    global_env["pi"] = node(3.14159265358979323846);
+    global_env["E"] = node(2.71828182845904523536);
+    global_env["PI"] = node(3.14159265358979323846);
 
     builtin_map["+"] = node::PLUS;
     builtin_map["-"] = node::MINUS;
@@ -669,8 +759,6 @@ inline void init() {
     builtin_map["ceil"] = node::CEIL;
     builtin_map["ln"] = node::LN;
     builtin_map["log10"] = node::LOG10;
-    builtin_map["e"] = node::E;
-    builtin_map["pi"] = node::PI;
     builtin_map["rand"] = node::RAND;
     builtin_map["=="] = node::EQEQ;
     builtin_map["!="] = node::NOTEQ;
@@ -697,6 +785,11 @@ inline void init() {
     builtin_map["eval"] = node::EVAL;
     builtin_map["quote"] = node::QUOTE;
     builtin_map["fn"] = node::FN;
+    builtin_map["list"] = node::LIST;
+    builtin_map["apply"] = node::APPLY;
+    builtin_map["map"] = node::MAP;
+    builtin_map["filter"] = node::FILTER;
+    builtin_map["range"] = node::RANGE;
     builtin_map["set"] = node::SET;
     builtin_map["pr"] = node::PR;
     builtin_map["prn"] = node::PRN;
@@ -733,8 +826,8 @@ void repl() {
 }
 
 int main() {
-    print_logo();
     init();
+    print_logo();
     repl();
     puts("");
 }
