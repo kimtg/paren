@@ -19,7 +19,7 @@ struct node {
         IF, WHEN, FOR, WHILE,
         STRLEN, STRCAT, CHAR_AT, CHR,
         INT, DOUBLE, STRING, READ_STRING, TYPE, SET,
-        EVAL, QUOTE, FN, LIST, APPLY, MAP, FILTER, RANGE,
+        EVAL, QUOTE, FN, LIST, APPLY, MAP, FILTER, RANGE, NTH, LENGTH,
         PR, PRN, EXIT};
     union {
         int v_int;
@@ -648,6 +648,13 @@ node eval(node &n, unordered_map<string, node> &env) {
                     }
                     return node(ret);
                 }
+                case node::NTH: { // (nth INDEX LIST)
+                    int i = eval(n.v_list.at(1), env).v_int;
+                    vector<node> &lst = eval(n.v_list.at(2), env).v_list;
+                    return lst.at(i);}
+                case node::LENGTH: { // (length LIST)                    
+                    vector<node> &lst = eval(n.v_list.at(1), env).v_list;
+                    return node((int) lst.size());}
                 case node::PR: // (pr X ..)
                     {
                         vector<node>::iterator first = n.v_list.begin() + 1;
@@ -790,6 +797,8 @@ inline void init() {
     builtin_map["map"] = node::MAP;
     builtin_map["filter"] = node::FILTER;
     builtin_map["range"] = node::RANGE;
+    builtin_map["nth"] = node::NTH;
+    builtin_map["length"] = node::LENGTH;
     builtin_map["set"] = node::SET;
     builtin_map["pr"] = node::PR;
     builtin_map["prn"] = node::PRN;

@@ -79,6 +79,16 @@ true : bool
 
 In a function, you cannot change outer environment.
 
+### List ###
+```
+> (nth 1 (list 2 4 6))
+
+4 : int
+> (length (list 1 2 3))
+
+3 : int
+```
+
 ### [Project Euler Problem 1](http://projecteuler.net/problem=1) ###
 ```
 (set s 0)
