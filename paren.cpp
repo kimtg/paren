@@ -419,6 +419,12 @@ node eval(node &n, unordered_map<string, node> &env) {
                             if (eval(*i, env).to_int() != firstv) {return node(false);}
                         }
                     }
+                    else {
+                        double firstv = first.v_double;
+                        for (vector<node>::iterator i = n.v_list.begin() + 2; i != n.v_list.end(); i++) {
+                            if (eval(*i, env).to_dbl() != firstv) {return node(false);}
+                        }
+                    }
                     return node(true);}
                 case node::NOTEQ: { // (!= X ..) short-circuit                    
                     node first = eval(n.v_list[1], env);
@@ -426,6 +432,12 @@ node eval(node &n, unordered_map<string, node> &env) {
                         int firstv = first.v_int;
                         for (vector<node>::iterator i = n.v_list.begin() + 2; i != n.v_list.end(); i++) {
                             if (eval(*i, env).to_int() == firstv) {return node(false);}
+                        }
+                    }
+                    else {
+                        double firstv = first.v_double;
+                        for (vector<node>::iterator i = n.v_list.begin() + 2; i != n.v_list.end(); i++) {
+                            if (eval(*i, env).to_dbl() == firstv) {return node(false);}
                         }
                     }
                     return node(true);}
