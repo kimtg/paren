@@ -12,9 +12,9 @@ Functions:
  ! != % && * + ++ - -- /
  < <= == > >= ^ apply ceil char-at chr
  dec double eval exit filter floor fn for if inc
- int list ln log10 map pr prn quote rand range
- read-string set sqrt strcat string strlen type when while ||
-
+ int length list ln log10 map nth pr prn quote
+ rand range read-string set sqrt strcat string strlen type when
+ while ||
 Etc.:
 (list) [string] ; end-of-line comment
 ```
