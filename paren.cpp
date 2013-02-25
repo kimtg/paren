@@ -599,10 +599,11 @@ node eval(node &n, unordered_map<string, node> &env) {
                     node f = eval(n.v_list.at(1), env);
                     vector<node> lst = eval(n.v_list.at(2), env).v_list;
                     vector<node> acc;
+                    vector<node> expr; // (FUNC ITEM)
+                    expr.push_back(f);
+                    expr.push_back(node());
                     for (unsigned int i = 0; i < lst.size(); i++) {
-                        vector<node> expr;
-                        expr.push_back(f);
-                        expr.push_back(lst.at(i)); // (FUNC ITEM)
+                        expr[1] = lst.at(i);
                         acc.push_back(eval(node(expr), env));
                     }                    
                     return node(acc);
@@ -611,11 +612,12 @@ node eval(node &n, unordered_map<string, node> &env) {
                     node f = eval(n.v_list.at(1), env);
                     vector<node> lst = eval(n.v_list.at(2), env).v_list;
                     vector<node> acc;
+                    vector<node> expr; // (FUNC ITEM)
+                    expr.push_back(f);
+                    expr.push_back(node());
                     for (unsigned int i = 0; i < lst.size(); i++) {
-                        vector<node> expr; // (FUNC ITEM)
                         node item = lst.at(i);
-                        expr.push_back(f);
-                        expr.push_back(item);
+                        expr[1] = item;
                         node ret = eval(node(expr), env);
                         if (ret.v_bool) acc.push_back(item);
                     }                    
