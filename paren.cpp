@@ -33,8 +33,8 @@ struct node {
     inline node(int a): type(T_INT), v_int(a) {}
     inline node(double a): type(T_DOUBLE), v_double(a) {}
     inline node(bool a): type(T_BOOL), v_bool(a) {}
-    inline node(string &a): type(T_STRING), v_string(a) {}
-    inline node(vector<node> &a): type(T_LIST), v_list(a) {}
+    inline node(const string &a): type(T_STRING), v_string(a) {}
+    inline node(const vector<node> &a): type(T_LIST), v_list(a) {}
 
     inline int to_int() { // convert to int
         switch (type) {
@@ -69,6 +69,7 @@ struct node {
         stringstream ss;
         ss.precision(20);
         switch (type) {
+        case T_NIL: break;
         case T_INT:
             ss << v_int; break;
         case T_DOUBLE:
@@ -143,7 +144,7 @@ vector<node> parse(string s) {
                 ret.push_back(node(tok.substr(1)));
             } else if (tok[0] == '(') { // list
                 ret.push_back(parse(tok.substr(1)));
-            } else if (isdigit(tok[0]) || tok[0] == '-' && isdigit(tok[1])) { // number
+            } else if (isdigit(tok[0]) || (tok[0] == '-' && tok.length() >= 2 && isdigit(tok[1]))) { // number
                 if (tok.find('.') != string::npos || tok.find('e') != string::npos) { // double
                     ret.push_back(node(atof(tok.c_str())));
                 } else {
@@ -191,7 +192,7 @@ vector<node> parse(string s) {
 unordered_map<string, int> builtin_map;
 unordered_map<string, node> global_env; // variables
 
-node eval(node &n, unordered_map<string, node> &env) {
+node eval(const node &n, unordered_map<string, node> &env) {
     switch (n.type) {
     case node::T_NIL:
     case node::T_INT:
@@ -253,14 +254,14 @@ node eval(node &n, unordered_map<string, node> &env) {
                         node first = eval(n.v_list[1], env);
                         if (first.type == node::T_INT) {
                             int sum = first.v_int;
-                            for (vector<node>::iterator i = n.v_list.begin() + 2; i != n.v_list.end(); i++) {
+                            for (auto i = n.v_list.begin() + 2; i != n.v_list.end(); i++) {
                                 sum += eval(*i, env).to_int();
                             }
                             return node(sum);
                         }
                         else {
                             double sum = first.v_double;
-                            for (vector<node>::iterator i = n.v_list.begin() + 2; i != n.v_list.end(); i++) {
+                            for (auto i = n.v_list.begin() + 2; i != n.v_list.end(); i++) {
                                 sum += eval(*i, env).to_double();
                             }
                             return node(sum);
@@ -273,14 +274,14 @@ node eval(node &n, unordered_map<string, node> &env) {
                         node first = eval(n.v_list[1], env);
                         if (first.type == node::T_INT) {
                             int sum = first.v_int;
-                            for (vector<node>::iterator i = n.v_list.begin() + 2; i != n.v_list.end(); i++) {
+                            for (auto i = n.v_list.begin() + 2; i != n.v_list.end(); i++) {
                                 sum -= eval(*i, env).to_int();
                             }
                             return node(sum);
                         }
                         else {
                             double sum = first.v_double;
-                            for (vector<node>::iterator i = n.v_list.begin() + 2; i != n.v_list.end(); i++) {
+                            for (auto i = n.v_list.begin() + 2; i != n.v_list.end(); i++) {
                                 sum -= eval(*i, env).to_double();
                             }
                             return node(sum);
@@ -293,14 +294,14 @@ node eval(node &n, unordered_map<string, node> &env) {
                         node first = eval(n.v_list[1], env);
                         if (first.type == node::T_INT) {
                             int sum = first.v_int;
-                            for (vector<node>::iterator i = n.v_list.begin() + 2; i != n.v_list.end(); i++) {
+                            for (auto i = n.v_list.begin() + 2; i != n.v_list.end(); i++) {
                                 sum *= eval(*i, env).to_int();
                             }
                             return node(sum);
                         }
                         else {
                             double sum = first.v_double;
-                            for (vector<node>::iterator i = n.v_list.begin() + 2; i != n.v_list.end(); i++) {
+                            for (auto i = n.v_list.begin() + 2; i != n.v_list.end(); i++) {
                                 sum *= eval(*i, env).to_double();
                             }
                             return node(sum);
@@ -313,14 +314,14 @@ node eval(node &n, unordered_map<string, node> &env) {
                         node first = eval(n.v_list[1], env);
                         if (first.type == node::T_INT) {
                             int acc = first.v_int;
-                            for (vector<node>::iterator i = n.v_list.begin() + 2; i != n.v_list.end(); i++) {
+                            for (auto i = n.v_list.begin() + 2; i != n.v_list.end(); i++) {
                                 acc /= eval(*i, env).to_int();
                             }
                             return node(acc);
                         }
                         else {
                             double acc = first.v_double;
-                            for (vector<node>::iterator i = n.v_list.begin() + 2; i != n.v_list.end(); i++) {
+                            for (auto i = n.v_list.begin() + 2; i != n.v_list.end(); i++) {
                                 acc /= eval(*i, env).to_double();
                             }
                             return node(acc);
@@ -399,13 +400,13 @@ node eval(node &n, unordered_map<string, node> &env) {
                     node first = eval(n.v_list[1], env);
                     if (first.type == node::T_INT) {
                         int firstv = first.v_int;
-                        for (vector<node>::iterator i = n.v_list.begin() + 2; i != n.v_list.end(); i++) {
+                        for (auto i = n.v_list.begin() + 2; i != n.v_list.end(); i++) {
                             if (eval(*i, env).to_int() != firstv) {return node(false);}
                         }
                     }
                     else {
                         double firstv = first.v_double;
-                        for (vector<node>::iterator i = n.v_list.begin() + 2; i != n.v_list.end(); i++) {
+                        for (auto i = n.v_list.begin() + 2; i != n.v_list.end(); i++) {
                             if (eval(*i, env).to_double() != firstv) {return node(false);}
                         }
                     }
@@ -414,13 +415,13 @@ node eval(node &n, unordered_map<string, node> &env) {
                     node first = eval(n.v_list[1], env);
                     if (first.type == node::T_INT) {
                         int firstv = first.v_int;
-                        for (vector<node>::iterator i = n.v_list.begin() + 2; i != n.v_list.end(); i++) {
+                        for (auto i = n.v_list.begin() + 2; i != n.v_list.end(); i++) {
                             if (eval(*i, env).to_int() == firstv) {return node(false);}
                         }
                     }
                     else {
                         double firstv = first.v_double;
-                        for (vector<node>::iterator i = n.v_list.begin() + 2; i != n.v_list.end(); i++) {
+                        for (auto i = n.v_list.begin() + 2; i != n.v_list.end(); i++) {
                             if (eval(*i, env).to_double() == firstv) {return node(false);}
                         }
                     }
@@ -462,19 +463,19 @@ node eval(node &n, unordered_map<string, node> &env) {
                         return node(first.v_double >= second.to_double());
                     }}
                 case node::ANDAND: { // (&& X ..) short-circuit
-                    for (vector<node>::iterator i = n.v_list.begin() + 1; i != n.v_list.end(); i++) {
+                    for (auto i = n.v_list.begin() + 1; i != n.v_list.end(); i++) {
                         if (!eval(*i, env).v_bool) {return node(false);}
                     }
                     return node(true);}
                 case node::OROR: { // (|| X ..) short-circuit
-                    for (vector<node>::iterator i = n.v_list.begin() + 1; i != n.v_list.end(); i++) {
+                    for (auto i = n.v_list.begin() + 1; i != n.v_list.end(); i++) {
                         if (eval(*i, env).v_bool) {return node(true);}
                     }
                     return node(false);}
                 case node::NOT: { // (! X)
                     return node(!(eval(n.v_list[1], env).v_bool));}
                 case node::IF: { // (if CONDITION THEN_EXPR ELSE_EXPR)
-                    node &cond = n.v_list[1];
+                    const node &cond = n.v_list[1];
                     if (eval(cond, env).v_bool) {
                         return eval(n.v_list[2], env);
                     }
@@ -482,7 +483,7 @@ node eval(node &n, unordered_map<string, node> &env) {
                         return eval(n.v_list[3], env);
                     }}
                 case node::WHEN: { // (when CONDITION EXPR ..)
-                    node &cond = n.v_list[1];
+                    const node &cond = n.v_list[1];
                     if (eval(cond, env).v_bool) {
                         int len = n.v_list.size();
                         for (int i = 2; i < len - 1; i++) {
@@ -538,7 +539,7 @@ node eval(node &n, unordered_map<string, node> &env) {
                         return node();
                     }
                 case node::WHILE: { // (while CONDITION EXPR ..)
-                    node &cond = n.v_list[1];
+                    const node &cond = n.v_list[1];
                     int len = n.v_list.size();
                     while (eval(cond, env).v_bool) {
                         for (int i = 2; i < len; i++) {
@@ -553,7 +554,7 @@ node eval(node &n, unordered_map<string, node> &env) {
                     if (len <= 1) return node("");
                     node first = eval(n.v_list[1], env);
                     string acc = first.to_str();
-                    for (vector<node>::iterator i = n.v_list.begin() + 2; i != n.v_list.end(); i++) {
+                    for (auto i = n.v_list.begin() + 2; i != n.v_list.end(); i++) {
                         acc += eval(*i, env).to_str();
                     }
                     return node(acc);}
@@ -652,15 +653,15 @@ node eval(node &n, unordered_map<string, node> &env) {
                 }
                 case node::NTH: { // (nth INDEX LIST)
                     int i = eval(n.v_list.at(1), env).v_int;
-                    vector<node> &lst = eval(n.v_list.at(2), env).v_list;
+                    const vector<node> &lst = eval(n.v_list.at(2), env).v_list;
                     return lst.at(i);}
                 case node::LENGTH: { // (length LIST)                    
-                    vector<node> &lst = eval(n.v_list.at(1), env).v_list;
+                    const vector<node> &lst = eval(n.v_list.at(1), env).v_list;
                     return node((int) lst.size());}
                 case node::PR: // (pr X ..)
                     {
-                        vector<node>::iterator first = n.v_list.begin() + 1;
-                        for (vector<node>::iterator i = first; i != n.v_list.end(); i++) {
+                        auto first = n.v_list.begin() + 1;
+                        for (auto i = first; i != n.v_list.end(); i++) {
                             if (i != first) printf(" ");
                             printf("%s", eval(*i, env).to_str().c_str());
                         }
@@ -668,8 +669,8 @@ node eval(node &n, unordered_map<string, node> &env) {
                     }
                 case node::PRN: // (prn X ..)
                     {
-                        vector<node>::iterator first = n.v_list.begin() + 1;
-                        for (vector<node>::iterator i = first; i != n.v_list.end(); i++) {
+                        auto first = n.v_list.begin() + 1;
+                        for (auto i = first; i != n.v_list.end(); i++) {
                             if (i != first) printf(" ");
                             printf("%s", eval(*i, env).to_str().c_str());
                         }
@@ -692,7 +693,7 @@ node eval(node &n, unordered_map<string, node> &env) {
     }
 }
 
-node eval_all(vector<node> &lst, unordered_map<string, node> &env) {
+node eval_all(const vector<node> &lst, unordered_map<string, node> &env) {
     int last = lst.size() - 1;
     if (last < 0) return node();
     for (int i = 0; i < last; i++) {

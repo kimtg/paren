@@ -14,6 +14,8 @@ x64/
 build/
 [Bb]in/
 [Oo]bj/
+*.exe
+paren
 
 # MSTest test Results
 [Tt]est[Rr]esult*/
