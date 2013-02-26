@@ -517,8 +517,8 @@ node eval(const node &n, unordered_map<string, node> &env) {
                             }
                         }
                         else {
-                            double last = eval(n.v_list[3], env).v_double;
-                            double step = eval(n.v_list[4], env).v_double;
+                            double last = eval(n.v_list[3], env).to_double();
+                            double step = eval(n.v_list[4], env).to_double();
                             env[n.v_list[1].v_string] = start;
                             double &a = env[n.v_list[1].v_string].v_double;
                             if (step >= 0) {
