@@ -16,7 +16,7 @@ Functions:
  rand range read-string set sqrt strcat string strlen type when
  while ||
 Etc.:
-(list) [string] ; end-of-line comment
+ (list) [string] ; end-of-line comment
 ```
 
 ## Examples ##

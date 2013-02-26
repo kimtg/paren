@@ -736,7 +736,7 @@ Press Enter key twice to evaluate.");
     print_functions();
     puts(
 "Etc.:\n\
-(list) [string] ; end-of-line comment");
+ (list) [string] ; end-of-line comment");
 } 
 
 void prompt() {
