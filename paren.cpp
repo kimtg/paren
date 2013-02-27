@@ -12,6 +12,8 @@
 #include <ctime>
 using namespace std;
 
+const char VERSION[] = "1.0";
+
 struct node {
     enum {T_NIL, T_INT, T_DOUBLE, T_BOOL, T_STRING, T_SYMBOL, T_LIST} type;
     enum builtin {PLUS, MINUS, MUL, DIV, CARET, PERCENT, SQRT, INC, DEC, PLUSPLUS, MINUSMINUS, FLOOR, CEIL, LN, LOG10, RAND,
@@ -19,7 +21,7 @@ struct node {
         IF, WHEN, FOR, WHILE,
         STRLEN, STRCAT, CHAR_AT, CHR,
         INT, DOUBLE, STRING, READ_STRING, TYPE, SET,
-        EVAL, QUOTE, FN, LIST, APPLY, MAP, FILTER, RANGE, NTH, LENGTH,
+        EVAL, QUOTE, FN, LIST, APPLY, MAP, FILTER, RANGE, NTH, LENGTH, BEGIN,
         PR, PRN, EXIT};
     union {
         int v_int;
@@ -658,6 +660,13 @@ node eval(const node &n, unordered_map<string, node> &env) {
                 case node::LENGTH: { // (length LIST)                    
                     const vector<node> &lst = eval(n.v_list.at(1), env).v_list;
                     return node((int) lst.size());}
+                case node::BEGIN: { // (begin X ..)                    
+                    int last = n.v_list.size() - 1;
+                    if (last <= 0) return node();
+                    for (int i = 1; i < last; i++) {
+                        eval(n.v_list[i], env);
+                    }
+                    return eval(n.v_list[last], env);}
                 case node::PR: // (pr X ..)
                     {
                         auto first = n.v_list.begin() + 1;
@@ -725,9 +734,9 @@ void print_functions() {
 }
     
 void print_logo() {
-    puts(
-"Paren (C) 2013 Kim, Taegyoon\n\
-Press Enter key twice to evaluate.");
+    printf(
+"Paren %s (C) 2013 Kim, Taegyoon\n", VERSION);
+puts("Press Enter key twice to evaluate.");
     puts(
         "Predefined Symbols:");
     print_symbols();
@@ -802,6 +811,7 @@ inline void init() {
     builtin_map["range"] = node::RANGE;
     builtin_map["nth"] = node::NTH;
     builtin_map["length"] = node::LENGTH;
+    builtin_map["begin"] = node::BEGIN;
     builtin_map["set"] = node::SET;
     builtin_map["pr"] = node::PR;
     builtin_map["prn"] = node::PRN;
