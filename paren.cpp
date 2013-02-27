@@ -726,7 +726,7 @@ void print_functions() {
     
 void print_logo() {
     puts(
-"Parenj (C) 2013 Kim, Taegyoon\n\
+"Paren (C) 2013 Kim, Taegyoon\n\
 Press Enter key twice to evaluate.");
     puts(
         "Predefined Symbols:");
