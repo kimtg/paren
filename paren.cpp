@@ -12,9 +12,13 @@
 #include <ctime>
 using namespace std;
 
-namespace paren {
-    const char VERSION[] = "1.0.1";
+struct paren {
+    const char *VERSION;
 
+    paren(): VERSION("1.0.2") {
+        init();
+    }
+    
     struct node {
         enum {T_NIL, T_INT, T_DOUBLE, T_BOOL, T_STRING, T_SYMBOL, T_LIST} type;
         enum builtin {PLUS, MINUS, MUL, DIV, CARET, PERCENT, SQRT, INC, DEC, PLUSPLUS, MINUSMINUS, FLOOR, CEIL, LN, LOG10, RAND,
@@ -824,34 +828,27 @@ namespace paren {
     }
 
     // read-eval-print loop
-    void repl() {    
+    void repl() {
+        string code;
         while (true) {
-            prompt();
+            if (code.length() == 0) prompt(); else prompt2();
             string line;
-            if (!getline(cin, line)) {
-                eval_print(line);
+            if (!getline(cin, line)) { // EOF
+                eval_print(code);
                 return;
             }
-            string line2;
-            while (true) {
-                prompt2();
-                if (!getline(cin, line2)) {
-                    eval_print(line);
-                    return;
-                }
-                line += '\n' + line2;
-                if (line2.size() == 0) {
-                    eval_print(line);
-                    break;
-                }
+            code += '\n' + line;
+            if (line.length() == 0) {
+                eval_print(code);
+                code = "";
             }
         }
     }
-} // namespace paren
+}; // struct paren
 
 int main() {
-    paren::init();
-    paren::print_logo();
-    paren::repl();
+    paren p;
+    p.print_logo();    
+    p.repl();    
     puts("");
 }
