@@ -15,7 +15,7 @@ using namespace std;
 struct paren {
     const char *VERSION;
 
-    paren(): VERSION("1.0.2") {
+    paren(): VERSION("1.1") {
         init();
     }
     
@@ -147,7 +147,7 @@ struct paren {
 
                 if (tok[0] == '\'') { // left-quoted string
                     ret.push_back(node(tok.substr(1)));
-                } else if (tok[0] == '[') { // bracket-quoted string
+                } else if (tok[0] == '"') { // double-quoted string
                     ret.push_back(node(tok.substr(1)));
                 } else if (tok[0] == '(') { // list
                     ret.push_back(parse(tok.substr(1)));
@@ -163,19 +163,24 @@ struct paren {
                     n.v_string = tok;
                     ret.push_back(n);
                 }
-            } else if (acc.size() == 0 && c == '[') { // beginning of string
-                int numBracket = 1;
-                acc += '[';
+            } else if (acc.size() == 0 && c == '"') { // beginning of string                
+                acc += '"';
                 pos++;
                 while (true) {
-                    switch (s[pos]) {
-                    case '[': numBracket++; break;
-                    case ']': numBracket--; break;
+                    if (s[pos] == '"') break;
+                    if (pos < last && s[pos] == '\\') { // escape
+                        char next = s[pos+1];
+                        if (next == 'r') next = '\r';
+                        else if (next == 'n') next = '\n';
+                        else if (next == 't') next = '\t';
+                        acc += next;
+                        pos += 2;
                     }
-                    if (numBracket <= 0) break;
-                    acc += s[pos];
-                    pos++;
-                }
+                    else {
+                        acc += s[pos];
+                        pos++;
+                    }
+                }                
             } else if (acc.size() == 0 && c == '(') { // beginning of list
                 int numBracket = 1;
                 acc += '(';
@@ -746,7 +751,7 @@ struct paren {
         puts("Functions:");
         print_functions();
         puts("Etc.:");
-        puts("(list) [string] ; end-of-line comment");
+        puts("(list) \"string\" ; end-of-line comment");
     } 
 
     void prompt() {
