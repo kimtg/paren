@@ -18,10 +18,18 @@
     <ClCompile Include="paren.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="libparen.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <None Include="README.md">
       <Filter>Source Files</Filter>
     </None>
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="libparen.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
   </ItemGroup>
 </Project>

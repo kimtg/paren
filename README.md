@@ -20,6 +20,10 @@ Etc.:
  (list) "string" ; end-of-line comment
 ```
 
+## Files ##
+* libparen.h libparen.cpp: Paren language library
+* paren.cpp: Paren REPL executable
+
 ## Examples ##
 ### Hello, World! ###
 ```
@@ -27,6 +31,9 @@ Etc.:
 ```
 
 ### Function ###
+
+In a function, [dynamic scoping](http://en.wikipedia.org/wiki/Dynamic_scoping#Dynamic_scoping) is used.
+
 ```
 > ((fn (x y) (+ x y)) 1 2)
 
@@ -77,8 +84,6 @@ true : bool
 5 120
  : nil
 ```
-
-In a function, you cannot change outer environment.
 
 ### List ###
 ```
