@@ -159,6 +159,8 @@ true : bool
 ```
 => 906609
 
+[More solutions of Project Euler in Paren](https://bitbucket.org/ktg/euler-paren) (Some of them are for [Parenj](https://bitbucket.org/ktg/parenj).)
+
 ### [99 Bottles of Beer](http://en.wikipedia.org/wiki/99_Bottles_of_Beer) ###
 ```
 (for i 99 1 -1
