@@ -17,8 +17,10 @@
 
 using namespace std;
 
+#define PAREN_VERSION "1.3"
+
 struct node {
-    enum {T_NIL, T_INT, T_DOUBLE, T_BOOL, T_STRING, T_SYMBOL, T_LIST} type;
+    enum {T_NIL, T_INT, T_DOUBLE, T_BOOL, T_STRING, T_SYMBOL, T_LIST, T_BUILTIN} type;
     enum builtin {PLUS, MINUS, MUL, DIV, CARET, PERCENT, SQRT, INC, DEC, PLUSPLUS, MINUSMINUS, FLOOR, CEIL, LN, LOG10, RAND,
         EQEQ, NOTEQ, LT, GT, LTE, GTE, ANDAND, OROR, NOT,
         IF, WHEN, FOR, WHILE,
@@ -49,24 +51,25 @@ struct node {
 };
 
 struct paren {
-    const char *VERSION;
     paren();
 
     inline double rand_double();
+    vector<string> tokenize(string s);
+
     vector<node> parse(string s);
 
     unordered_map<string, int> builtin_map;
     unordered_map<string, node> global_env; // variables
 
-    node eval(const node &n);
-    node eval_all(const vector<node> &lst);
+    node eval(node &n);
+    node eval_all(vector<node> &lst);
     void print_symbols();
     void print_functions();
     void print_logo();
     void prompt();
     void prompt2();
     inline void init();
-    inline node eval_string(string &s);
+    node eval_string(string &s);
     inline void eval_print(string &s);
     void repl(); // read-eval-print loop
 }; // struct paren

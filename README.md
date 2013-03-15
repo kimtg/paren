@@ -4,6 +4,15 @@
 
 Paren is a dialect of Lisp. It is designed to be an embedded language.
 
+## Run ##
+```
+Usage: paren [OPTIONS...] [FILES...]
+
+OPTIONS:
+    -h    print this screen.
+    -v    print version.
+```
+
 ## Reference ##
 ```
 Press Enter key twice to evaluate.
