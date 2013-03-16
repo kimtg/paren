@@ -731,9 +731,9 @@ namespace libparen {
                             puts("");
                             return node();
                         }
-                    case node::EXIT: {
+                    case node::EXIT: { // (exit X)
                             puts("");
-                            exit(0);
+                            exit(eval(n.v_list[1]).to_int());
                             return node(); }
                     case node::SYSTEM: { // Invokes the command processor to execute a command.
                         return node(system(n.v_list[1].v_string.c_str()));}

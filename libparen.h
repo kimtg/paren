@@ -17,7 +17,7 @@
 
 using namespace std;
 
-#define PAREN_VERSION "1.3.1"
+#define PAREN_VERSION "1.3.2"
 
 namespace libparen {
     struct node {
