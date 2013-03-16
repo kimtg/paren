@@ -736,7 +736,12 @@ namespace libparen {
                             exit(eval(n.v_list[1]).to_int());
                             return node(); }
                     case node::SYSTEM: { // Invokes the command processor to execute a command.
-                        return node(system(n.v_list[1].v_string.c_str()));}
+                        string cmd;
+                        for (unsigned int i = 1; i < n.v_list.size(); i++) {
+                            if (i != 1) cmd += ' ';
+                            cmd += eval(n.v_list[i]).v_string;
+                        }
+                        return node(system(cmd.c_str()));}
                     default: {
                         cerr << "Not implemented function: [" << func.v_string << "]" << endl;
                         return node();}

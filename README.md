@@ -104,9 +104,10 @@ true : bool
 3 : int
 ```
 
-### System Command ###
+### System Command (Shell) ###
 ```
-(system "notepad")
+(system "notepad" "a.txt") ; compatible with parenj
+(system "notepad a.txt") ; not compatible with parenj
 ```
 
 ### [Project Euler Problem 1](http://projecteuler.net/problem=1) ###
