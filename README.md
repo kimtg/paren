@@ -106,8 +106,8 @@ true : bool
 
 ### System Command (Shell) ###
 ```
-(system "notepad" "a.txt") ; compatible with parenj
-(system "notepad a.txt") ; not compatible with parenj
+(system "notepad" "a.txt") ; compatible with Parenj
+(system "notepad a.txt") ; same as above; not compatible with Parenj
 ```
 
 ### [Project Euler Problem 1](http://projecteuler.net/problem=1) ###
