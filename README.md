@@ -23,10 +23,10 @@ Functions:
  < <= == > >= ^ apply begin ceil char-at
  chr dec double eval exit filter floor fn for if
  inc int length list ln log10 map nth pr prn
- quote rand range read-string set sqrt strcat string strlen type
- when while ||
+ quote rand range read-string set sqrt strcat string strlen system
+ type when while ||
 Etc.:
- (list) "string" ; end-of-line comment
+(list) "string" ; end-of-line comment
 ```
 
 ## Files ##
@@ -102,6 +102,11 @@ true : bool
 > (length (list 1 2 3))
 
 3 : int
+```
+
+### System Command ###
+```
+(system "notepad")
 ```
 
 ### [Project Euler Problem 1](http://projecteuler.net/problem=1) ###

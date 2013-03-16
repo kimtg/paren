@@ -5,7 +5,9 @@
 #include <cstring>
 #include "libparen.h"
 
-int main(int argc, char *argv[]) {
+using namespace libparen;
+
+int main(int argc, char *argv[]) {    
     if (argc <= 1) {
         paren p;
         p.print_logo();
