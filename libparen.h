@@ -17,7 +17,7 @@
 
 using namespace std;
 
-#define PAREN_VERSION "1.3.3"
+#define PAREN_VERSION "1.3.4"
 
 namespace libparen {
     struct node {
@@ -55,9 +55,8 @@ namespace libparen {
         paren();
 
         inline double rand_double();
-        vector<string> tokenize(string s);
-
-        vector<node> parse(string s);
+        vector<string> tokenize(const string &s);
+        vector<node> parse(const string &s);
 
         unordered_map<string, int> builtin_map;
         unordered_map<string, node> global_env; // variables

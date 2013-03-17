@@ -102,86 +102,87 @@ namespace libparen {
         return (double) rand() / ((double) RAND_MAX + 1.0);
     }
 
-    vector<string> paren::tokenize(string s) {
+    class tokenizer {
+    private:
         vector<string> ret;
-        string acc = ""; // accumulator        
-        int last = s.length() - 1;
-        for (int pos=0; pos <= last; pos++) {
-            char c = s.at(pos);
-            if (c == ' ' || c == '\t' || c == '\r' || c == '\n') {
-                if (acc.length() > 0) {ret.push_back(acc); acc = "";}
-            }
-            else if (c == ';') { // end-of-line comment
-                if (acc.length() > 0) {ret.push_back(acc); acc = "";}
-                do pos++; while (pos <= last && s.at(pos) != '\n');
-            }
-            else if (c == '"') { // beginning of string
-                if (acc.length() > 0) {ret.push_back(acc); acc = "";}
-                acc += '"';
-                pos++;
-                while (true) {
-                    if (s.at(pos) == '"') break;
-                    if (pos < last && s.at(pos) == '\\') { // escape
-                        char next = s.at(pos+1);
-                        if (next == 'r') next = '\r';
-                        else if (next == 'n') next = '\n';
-                        else if (next == 't') next = '\t';
-                        acc += next;
-                        pos += 2;
-                    }
-                    else {
-                        acc += s.at(pos);
-                        pos++;
-                    }
+        string acc; // accumulator
+        string s;
+    public:
+        tokenizer(const string &s): s(s) {}
+
+        void emit() { // add accumulated string to token list
+            if (acc.length() > 0) {ret.push_back(acc); acc = "";}
+        }
+
+        vector<string> tokenize() {
+            int last = s.length() - 1;
+            for (int pos=0; pos <= last; pos++) {
+                char c = s.at(pos);
+                if (c == ' ' || c == '\t' || c == '\r' || c == '\n') {
+                    emit();
                 }
-                ret.push_back(acc);
-                acc = "";
+                else if (c == ';') { // end-of-line comment
+                    emit();
+                    do pos++; while (pos <= last && s.at(pos) != '\n');
+                }
+                else if (c == '"') { // beginning of string
+                    emit();
+                    acc += '"';
+                    pos++;
+                    while (true) {
+                        if (s.at(pos) == '"') break;
+                        if (pos < last && s.at(pos) == '\\') { // escape
+                            char next = s.at(pos+1);
+                            if (next == 'r') next = '\r';
+                            else if (next == 'n') next = '\n';
+                            else if (next == 't') next = '\t';
+                            acc += next;
+                            pos += 2;
+                        }
+                        else {
+                            acc += s.at(pos);
+                            pos++;
+                        }
+                    }
+                    emit();
+                }
+                else if (c == '(' || c == ')') {
+                    emit();
+                    acc += c;
+                    emit();
+                }
+                else {
+                    acc += c;
+                }
             }
-            else if (c == '(') {
-                if (acc.length() > 0) {ret.push_back(acc); acc = "";}
-                acc += c;
-                ret.push_back(acc);
-                acc = "";
-            }
-            else if (c == ')') {
-                if (acc.length() > 0) {ret.push_back(acc); acc = "";}
-                acc += c;
-                ret.push_back(acc);
-                acc = "";
-            }            
-            else {
-                acc += c;
-            }
+            emit();
+            return ret;
         }
-        if (acc.length() > 0) {
-            ret.push_back(acc); acc = "";
-        }
-        return ret;        
+    };
+
+    vector<string> paren::tokenize(const string &s) {
+        return tokenizer(s).tokenize();
     }
     
     class parser {        
     private:
         int pos;
-        vector<string> s;
+        vector<string> tokens;
     public:
-        parser(vector<string> s): pos(0) {
-            this->s = s;
-        }
+        parser(const vector<string> &tokens): pos(0), tokens(tokens) {}
         vector<node> parse() {
             vector<node> ret;
-            int last = s.size() - 1;
+            int last = tokens.size() - 1;
             for (;pos <= last; pos++) {
-                string tok = s.at(pos);
+                string tok = tokens.at(pos);
                 if (tok.at(0) == '"') { // double-quoted string
                     ret.push_back(node(tok.substr(1)));
                 }
                 else if (tok == "(") { // list
                     pos++;
                     ret.push_back(node(parse()));
-                    pos--;
                 }
                 else if (tok == ")") { // end of list
-                    pos++;
                     break;
                 }
                 else if (isdigit(tok.at(0)) || (tok.at(0) == '-' && tok.length() >= 2 && isdigit(tok.at(1)))) { // number
@@ -201,7 +202,7 @@ namespace libparen {
         }        
     };
     
-    vector<node> paren::parse(string s) {
+    vector<node> paren::parse(const string &s) {
         return parser(tokenize(s)).parse();
     }
 
