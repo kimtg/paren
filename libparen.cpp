@@ -106,14 +106,13 @@ namespace libparen {
     private:
         vector<string> ret;
         string acc; // accumulator
-        string s;
-    public:
-        tokenizer(const string &s): s(s) {}
-
+        string s;        
         void emit() { // add accumulated string to token list
             if (acc.length() > 0) {ret.push_back(acc); acc = "";}
         }
-
+    public:
+        tokenizer(const string &s): s(s) {}
+        
         vector<string> tokenize() {
             int last = s.length() - 1;
             for (int pos=0; pos <= last; pos++) {
