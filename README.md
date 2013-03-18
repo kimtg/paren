@@ -75,9 +75,10 @@ true : bool
   
 (2 4) : list
 > (set x 1)
-  ((fn (x) (set x 3) (prn x)) 4) ; lexical scoping
+  ((fn (x) (prn x) (set x 3) (prn x)) 4) ; lexical scoping
   x
 
+4
 3
 1 : int
 > (set adder (fn (amount) (fn (x) (+ x amount)))) ; lexical scoping
