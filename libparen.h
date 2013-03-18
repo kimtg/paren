@@ -14,14 +14,15 @@
 #include <unordered_map>
 #include <map>
 #include <ctime>
+#include <memory>
 
 using namespace std;
 
-#define PAREN_VERSION "1.3.4"
+#define PAREN_VERSION "1.4"
 
 namespace libparen {
     struct node {
-        enum {T_NIL, T_INT, T_DOUBLE, T_BOOL, T_STRING, T_SYMBOL, T_LIST, T_BUILTIN} type;
+        enum {T_NIL, T_INT, T_DOUBLE, T_BOOL, T_STRING, T_SYMBOL, T_LIST, T_BUILTIN, T_FN} type;
         enum builtin {PLUS, MINUS, MUL, DIV, CARET, PERCENT, SQRT, INC, DEC, PLUSPLUS, MINUSMINUS, FLOOR, CEIL, LN, LOG10, RAND,
             EQEQ, NOTEQ, LT, GT, LTE, GTE, ANDAND, OROR, NOT,
             IF, WHEN, FOR, WHILE,
@@ -36,6 +37,7 @@ namespace libparen {
         };
         string v_string;
         vector<node> v_list;
+        shared_ptr<void> env; // if T_FN, actually (environment *). to avoid mutual reference
 
         inline node();
         inline node(int a);
@@ -51,6 +53,14 @@ namespace libparen {
         inline string str_with_type();
     };
 
+    struct environment {
+        unordered_map<string, node> env;
+        environment *outer;
+        environment();
+        environment(environment *outer);
+        node &get(const string &name);
+    };
+
     struct paren {
         paren();
 
@@ -59,9 +69,9 @@ namespace libparen {
         vector<node> parse(const string &s);
 
         unordered_map<string, int> builtin_map;
-        unordered_map<string, node> global_env; // variables
-
-        node eval(node &n);
+        environment global_env; // variables
+                
+        node eval(node &n, environment &env);
         node eval_all(vector<node> &lst);
         void print_symbols();
         void print_functions();

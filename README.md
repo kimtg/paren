@@ -41,7 +41,7 @@ Etc.:
 
 ### Function ###
 
-In a function, [dynamic scoping](http://en.wikipedia.org/wiki/Dynamic_scoping#Dynamic_scoping) is used.
+In a function, [lexical scoping](http://en.wikipedia.org/wiki/Lexical_scoping#Lexical_scoping) is used.
 
 ```
 > ((fn (x y) (+ x y)) 1 2)
@@ -53,9 +53,6 @@ In a function, [dynamic scoping](http://en.wikipedia.org/wiki/Dynamic_scoping#Dy
 > (set sum (fn (x y) (+ x y)))
 
  : nil
-> sum
-
-(fn (x y) (+ x y)) list
 > (sum 1 2)
 
 3 : int
@@ -77,6 +74,17 @@ true : bool
 > (filter even? (list 1 2 3 4 5))
   
 (2 4) : list
+> (set x 1)
+  ((fn (x) (set x 3) (prn x)) 4) ; lexical scoping
+  x
+
+3
+1 : int
+> (set adder (fn (amount) (fn (x) (+ x amount)))) ; lexical scoping
+  (set add3 (adder 3))
+  (add3 4)
+
+7 : int
 ```
 
 #### Recursion ####
