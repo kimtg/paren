@@ -26,7 +26,7 @@ Functions:
  quote rand range read-string set sqrt strcat string strlen system
  type when while ||
 Etc.:
-(list) "string" ; end-of-line comment
+ (list) "string" ; end-of-line comment
 ```
 
 ## Files ##
@@ -117,6 +117,29 @@ true : bool
 ```
 (system "notepad" "a.txt") ; compatible with Parenj
 (system "notepad a.txt") ; same as above; not compatible with Parenj
+```
+
+### Embedding ###
+Compile libparen.cpp
+```
+#include "libparen.h"
+
+using namespace libparen;
+
+int main() {
+	paren p;    
+    cout << p.eval_string("(+ 1 2)").v_int << endl; // evaluate code and get return value
+    p.eval_string("(set a 1)"); // evaluate code
+    cout << p.get("a").v_int << endl; // get variable
+    p.set("a", node(string("Hello"))); // set variable
+    cout << p.get("a").v_string << endl; // get variable
+}
+```
+=>
+```
+3
+1
+Hello
 ```
 
 ### [Project Euler Problem 1](http://projecteuler.net/problem=1) ###

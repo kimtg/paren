@@ -10,12 +10,12 @@ namespace libparen {
         init();
     }
 
-    inline node::node(): type(T_NIL) {}
-    inline node::node(int a): type(T_INT), v_int(a) {}
-    inline node::node(double a): type(T_DOUBLE), v_double(a) {}
-    inline node::node(bool a): type(T_BOOL), v_bool(a) {}
-    inline node::node(const string &a): type(T_STRING), v_string(a) {}
-    inline node::node(const vector<node> &a): type(T_LIST), v_list(a) {}
+    node::node(): type(T_NIL) {}
+    node::node(int a): type(T_INT), v_int(a) {}
+    node::node(double a): type(T_DOUBLE), v_double(a) {}
+    node::node(bool a): type(T_BOOL), v_bool(a) {}    
+    node::node(const string a): type(T_STRING), v_string(a) {}
+    node::node(const vector<node> &a): type(T_LIST), v_list(a) {}
     node nil;
 
     inline int node::to_int() {
@@ -809,7 +809,7 @@ namespace libparen {
         puts("Functions:");
         print_functions();
         puts("Etc.:");
-        puts("(list) \"string\" ; end-of-line comment");
+        puts(" (list) \"string\" ; end-of-line comment");
     } 
 
     void paren::prompt() {
@@ -888,6 +888,11 @@ namespace libparen {
         return eval_all(vec);
     }
 
+    node paren::eval_string(const char* s) {
+        string s2(s);
+        return eval_string(s2);
+    }
+
     inline void paren::eval_print(string &s) {
         cout << eval_string(s).str_with_type() << endl;
     }
@@ -908,5 +913,15 @@ namespace libparen {
                 code = "";
             }
         }
+    }
+
+    node &paren::get(const char* name) {
+        string s(name);
+        return global_env.get(s);
+    }
+
+    void paren::set(const char* name, node value) {
+        string s(name);
+        global_env.env[s] = value;
     }
 } // namespace libparen

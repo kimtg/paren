@@ -18,7 +18,7 @@
 
 using namespace std;
 
-#define PAREN_VERSION "1.4"
+#define PAREN_VERSION "1.4.1"
 
 namespace libparen {
     struct node {
@@ -39,18 +39,18 @@ namespace libparen {
         vector<node> v_list;
         shared_ptr<void> env; // if T_FN, actually (environment *). to avoid mutual reference
 
-        inline node();
-        inline node(int a);
-        inline node(double a);
-        inline node(bool a);
-        inline node(const string &a);
-        inline node(const vector<node> &a);
+        node();
+        node(int a);
+        node(double a);
+        node(bool a);        
+        node(const string a);
+        node(const vector<node> &a);
 
-        inline int to_int(); // convert to int
-        inline double to_double(); // convert to double
-        inline string to_str(); // convert to string
-        inline string type_str();
-        inline string str_with_type();
+        int to_int(); // convert to int
+        double to_double(); // convert to double
+        string to_str(); // convert to string
+        string type_str();
+        string str_with_type();
     };
 
     struct environment {
@@ -80,8 +80,12 @@ namespace libparen {
         void prompt2();
         inline void init();
         node eval_string(string &s);
+        node eval_string(const char* s);
         inline void eval_print(string &s);
         void repl(); // read-eval-print loop
+
+        node &get(const char* name);
+        void set(const char* name, node value);
     }; // struct paren
 } // namespace libparen
 #endif
