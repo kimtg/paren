@@ -15,7 +15,6 @@ OPTIONS:
 
 ## Reference ##
 ```
-Press Enter key twice to evaluate.
 Predefined Symbols:
  E PI false true
 Functions:
@@ -45,56 +44,39 @@ In a function, [lexical scoping](http://en.wikipedia.org/wiki/Lexical_scoping#Le
 
 ```
 > ((fn (x y) (+ x y)) 1 2)
-
 3 : int
 > ((fn (x) (* x 2)) 3)
-
 6 : int
 > (set sum (fn (x y) (+ x y)))
-
  : nil
 > (sum 1 2)
-
 3 : int
 > (set even? (fn (x) (== 0 (% x 2))))
-
  : nil
 > (even? 3)
-
 false : bool
 > (even? 4)
-
 true : bool
 > (apply + (list 1 2 3))
-  
 6 : int
 > (map sqrt (list 1 2 3 4))
-
 (1 1.4142135623730951 1.7320508075688772 2) : list
 > (filter even? (list 1 2 3 4 5))
-  
 (2 4) : list
-> (set x 1)
-  ((fn (x) (prn x) (set x 3) (prn x)) 4) ; lexical scoping
-  x
-
+> (set x 1) ((fn (x) (prn x) (set x 3) (prn x)) 4) (prn x) ; lexical scoping
 4
 3
-1 : int
-> (set adder (fn (amount) (fn (x) (+ x amount)))) ; lexical scoping
-  (set add3 (adder 3))
-  (add3 4)
-
+1
+ : nil
+> (set adder (fn (amount) (fn (x) (+ x amount)))) (set add3 (adder 3)) (add3 4); lexical scoping
 7 : int
 ```
 
 #### Recursion ####
 ```
 > (set factorial (fn (x) (if (<= x 1) x (* x (factorial (dec x))))))
-
  : nil
 > (for i 1 5 1 (prn i (factorial i)))
-
 1 1
 2 2
 3 6
@@ -106,10 +88,8 @@ true : bool
 ### List ###
 ```
 > (nth 1 (list 2 4 6))
-
 4 : int
 > (length (list 1 2 3))
-
 3 : int
 ```
 

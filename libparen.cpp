@@ -118,7 +118,8 @@ namespace libparen {
             if (acc.length() > 0) {ret.push_back(acc); acc = "";}
         }
     public:
-        tokenizer(const string &s): s(s) {}
+        int unclosed; // number of unclosed parenthesis ( or quotation "
+        tokenizer(const string &s): s(s), unclosed(0) {}
         
         vector<string> tokenize() {
             int last = s.length() - 1;
@@ -132,12 +133,13 @@ namespace libparen {
                     do pos++; while (pos <= last && s.at(pos) != '\n');
                 }
                 else if (c == '"') { // beginning of string
+                    unclosed++;
                     emit();
                     acc += '"';
                     pos++;
-                    while (true) {
-                        if (s.at(pos) == '"') break;
-                        if (pos < last && s.at(pos) == '\\') { // escape
+                    while (pos <= last) {
+                        if (s.at(pos) == '"') {unclosed--; break;}
+                        if (s.at(pos) == '\\') { // escape
                             char next = s.at(pos+1);
                             if (next == 'r') next = '\r';
                             else if (next == 'n') next = '\n';
@@ -152,7 +154,14 @@ namespace libparen {
                     }
                     emit();
                 }
-                else if (c == '(' || c == ')') {
+                else if (c == '(') {
+                    unclosed++;
+                    emit();
+                    acc += c;
+                    emit();
+                }
+                else if (c == ')') {
+                    unclosed--;
                     emit();
                     acc += c;
                     emit();
@@ -802,8 +811,7 @@ namespace libparen {
     }
     
     void paren::print_logo() {
-        printf("Paren %s (C) 2013 Kim, Taegyoon\n", PAREN_VERSION);
-        puts("Press Enter key twice to evaluate.");
+        printf("Paren %s (C) 2013 Kim, Taegyoon\n", PAREN_VERSION);        
         puts("Predefined Symbols:");
         print_symbols();
         puts("Functions:");
@@ -908,7 +916,9 @@ namespace libparen {
                 return;
             }
             code += '\n' + line;
-            if (line.length() == 0) {
+            tokenizer t(code);
+            t.tokenize();
+            if (t.unclosed <= 0) { // no unmatched parenthesis nor quotation
                 eval_print(code);
                 code = "";
             }
