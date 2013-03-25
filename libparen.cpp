@@ -260,6 +260,7 @@ namespace libparen {
         case node::T_BOOL:
         case node::T_STRING:
         case node::T_BUILTIN:
+        case node::T_FN:
             {
                 return n;
             }
@@ -640,6 +641,22 @@ namespace libparen {
                             node n2 = node(expr);
                             return eval(n2, env);
                         }
+                        case node::FOLD: { // (fold FUNC LIST)
+                            node f = eval(n.v_list.at(1), env);
+                            vector<node> lst = eval(n.v_list.at(2), env).v_list;
+                            node acc = eval(lst.at(0), env);
+                            vector<node> expr; // (FUNC ITEM)
+                            expr.push_back(f);
+                            expr.push_back(node()); // first argument
+                            expr.push_back(node()); // second argument
+                            for (unsigned int i = 1; i < lst.size(); i++) {
+                                expr[1] = acc;
+                                expr[2] = lst.at(i);
+                                node n2 = node(expr);
+                                acc = eval(n2, env);
+                            }
+                            return acc;
+                        }
                         case node::MAP: { // (map FUNC LIST)
                             node f = eval(n.v_list.at(1), env);
                             vector<node> lst = eval(n.v_list.at(2), env).v_list;
@@ -878,6 +895,7 @@ namespace libparen {
         builtin_map["fn"] = node::FN;
         builtin_map["list"] = node::LIST;
         builtin_map["apply"] = node::APPLY;
+        builtin_map["fold"] = node::FOLD;
         builtin_map["map"] = node::MAP;
         builtin_map["filter"] = node::FILTER;
         builtin_map["range"] = node::RANGE;

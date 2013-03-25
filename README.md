@@ -20,10 +20,10 @@ Predefined Symbols:
 Functions:
  ! != % && * + ++ - -- /
  < <= == > >= ^ apply begin ceil char-at
- chr dec double eval exit filter floor fn for if
- inc int length list ln log10 map nth pr prn
- quote rand range read-string set sqrt strcat string strlen system
- type when while ||
+ chr dec double eval exit filter floor fn fold for
+ if inc int length list ln log10 map nth pr
+ prn quote rand range read-string set sqrt strcat string strlen
+ system type when while ||
 Etc.:
  (list) "string" ; end-of-line comment
 ```
@@ -51,6 +51,8 @@ In a function, [lexical scoping](http://en.wikipedia.org/wiki/Lexical_scoping#Le
  : nil
 > (sum 1 2)
 3 : int
+> (fold sum (range 1 10 1))
+55 : int
 > (set even? (fn (x) (== 0 (% x 2))))
  : nil
 > (even? 3)

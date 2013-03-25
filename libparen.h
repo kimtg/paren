@@ -18,7 +18,7 @@
 
 using namespace std;
 
-#define PAREN_VERSION "1.4.2"
+#define PAREN_VERSION "1.4.3"
 
 namespace libparen {
     struct node {
@@ -28,7 +28,7 @@ namespace libparen {
             IF, WHEN, FOR, WHILE,
             STRLEN, STRCAT, CHAR_AT, CHR,
             INT, DOUBLE, STRING, READ_STRING, TYPE, SET,
-            EVAL, QUOTE, FN, LIST, APPLY, MAP, FILTER, RANGE, NTH, LENGTH, BEGIN,
+            EVAL, QUOTE, FN, LIST, APPLY, FOLD, MAP, FILTER, RANGE, NTH, LENGTH, BEGIN,
             PR, PRN, EXIT, SYSTEM};
         union {
             int v_int;
