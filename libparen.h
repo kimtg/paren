@@ -16,11 +16,11 @@
 #include <ctime>
 #include <memory>
 
-using namespace std;
-
-#define PAREN_VERSION "1.4.3"
+#define PAREN_VERSION "1.4.4"
 
 namespace libparen {
+    using namespace std;
+
     struct node {
         enum {T_NIL, T_INT, T_DOUBLE, T_BOOL, T_STRING, T_SYMBOL, T_LIST, T_BUILTIN, T_FN} type;
         enum builtin {PLUS, MINUS, MUL, DIV, CARET, PERCENT, SQRT, INC, DEC, PLUSPLUS, MINUSMINUS, FLOOR, CEIL, LN, LOG10, RAND,

@@ -3,9 +3,9 @@
 
 #include "libparen.h"
 
-using namespace std;
-
 namespace libparen {
+    using namespace std;
+
     paren::paren() {
         init();
     }
