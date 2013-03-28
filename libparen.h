@@ -16,7 +16,7 @@
 #include <ctime>
 #include <memory>
 
-#define PAREN_VERSION "1.4.4"
+#define PAREN_VERSION "1.4.5"
 
 namespace libparen {
     using namespace std;
@@ -48,7 +48,7 @@ namespace libparen {
 
         int to_int(); // convert to int
         double to_double(); // convert to double
-        string to_str(); // convert to string
+        string to_string(); // convert to string
         string type_str();
         string str_with_type();
     };

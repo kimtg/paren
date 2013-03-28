@@ -47,7 +47,7 @@ namespace libparen {
             return 0.0;
         }
     }
-    inline string node::to_str() {
+    inline string node::to_string() {
         stringstream ss;
         ss.precision(20);
         switch (type) {
@@ -69,7 +69,7 @@ namespace libparen {
                 ss << '(';
                 for (vector<node>::iterator iter = v_list.begin(); iter != v_list.end(); iter++) {
                     if (iter != v_list.begin()) ss << ' ';
-                    ss << iter->to_str();
+                    ss << iter->to_string();
                 }
                 ss << ')';
                 break;
@@ -102,7 +102,7 @@ namespace libparen {
         }
     }
     inline string node::str_with_type() {
-        return to_str() + " : " + type_str();
+        return to_string() + " : " + type_str();
     }
 
     inline double paren::rand_double() {
@@ -595,25 +595,25 @@ namespace libparen {
                             int len = n.v_list.size();
                             if (len <= 1) return node("");
                             node first = eval(n.v_list[1], env);
-                            string acc = first.to_str();
+                            string acc = first.to_string();
                             for (auto i = n.v_list.begin() + 2; i != n.v_list.end(); i++) {
-                                acc += eval(*i, env).to_str();
+                                acc += eval(*i, env).to_string();
                             }
                             return node(acc);}
                         case node::CHAR_AT: { // (char-at X)
-                            return node(eval(n.v_list[1], env).v_string[eval(n.v_list[2], env).v_int]);}
+                            return node(eval(n.v_list[1], env).v_string[eval(n.v_list[2], env).to_int()]);}
                         case node::CHR: { // (chr X)
                             char temp[2] = " ";
-                            temp[0] = (char) eval(n.v_list[1], env).v_int;
+                            temp[0] = (char) eval(n.v_list[1], env).to_int();
                             return node(string(temp));}
                         case node::STRING: { // (string X)
-                            return node(eval(n.v_list[1], env).to_str());}
+                            return node(eval(n.v_list[1], env).to_string());}
                         case node::DOUBLE: { // (double X)
                             return node(eval(n.v_list[1], env).to_double());}
                         case node::INT: { // (int X)
                             return node(eval(n.v_list[1], env).to_int());}
                         case node::READ_STRING: { // (read-string X)
-                            return node(parse(eval(n.v_list[1], env).to_str())[0]);}
+                            return node(parse(eval(n.v_list[1], env).to_string())[0]);}
                         case node::TYPE: { // (type X)
                             return node(eval(n.v_list[1], env).type_str());}
                         case node::EVAL: { // (eval X)                    
@@ -691,9 +691,9 @@ namespace libparen {
                             node start = eval(n.v_list.at(1), env);                    
                             vector<node> ret;
                             if (start.type == node::T_INT) {
-                                int a = eval(n.v_list.at(1), env).v_int;
-                                int last = eval(n.v_list.at(2), env).v_int;
-                                int step = eval(n.v_list.at(3), env).v_int;
+                                int a = eval(n.v_list.at(1), env).to_int();
+                                int last = eval(n.v_list.at(2), env).to_int();
+                                int step = eval(n.v_list.at(3), env).to_int();
                                 if (step >= 0) {
                                     for (; a <= last; a += step) {
                                         ret.push_back(node(a));}}
@@ -702,9 +702,9 @@ namespace libparen {
                                         ret.push_back(node(a));}}
                             }
                             else {
-                                double a = eval(n.v_list.at(1), env).v_double;
-                                double last = eval(n.v_list.at(2), env).v_double;
-                                double step = eval(n.v_list.at(3), env).v_double;
+                                double a = eval(n.v_list.at(1), env).to_double();
+                                double last = eval(n.v_list.at(2), env).to_double();
+                                double step = eval(n.v_list.at(3), env).to_double();
                                 if (step >= 0) {
                                     for (; a <= last; a += step) {
                                         ret.push_back(node(a));}}
@@ -715,7 +715,7 @@ namespace libparen {
                             return node(ret);
                         }
                         case node::NTH: { // (nth INDEX LIST)
-                            int i = eval(n.v_list.at(1), env).v_int;
+                            int i = eval(n.v_list.at(1), env).to_int();
                             const vector<node> &lst = eval(n.v_list.at(2), env).v_list;
                             return lst.at(i);}
                         case node::LENGTH: { // (length LIST)                    
@@ -733,7 +733,7 @@ namespace libparen {
                                 auto first = n.v_list.begin() + 1;
                                 for (auto i = first; i != n.v_list.end(); i++) {
                                     if (i != first) printf(" ");
-                                    printf("%s", eval(*i, env).to_str().c_str());
+                                    printf("%s", eval(*i, env).to_string().c_str());
                                 }
                                 return node();
                             }
@@ -742,7 +742,7 @@ namespace libparen {
                                 auto first = n.v_list.begin() + 1;
                                 for (auto i = first; i != n.v_list.end(); i++) {
                                     if (i != first) printf(" ");
-                                    printf("%s", eval(*i, env).to_str().c_str());
+                                    printf("%s", eval(*i, env).to_string().c_str());
                                 }
                                 puts("");
                                 return node();
@@ -785,7 +785,7 @@ namespace libparen {
                         return ret;
                     }
                     else {
-                        cerr << "Unknown function: [" << func.to_str() << "]" << endl;
+                        cerr << "Unknown function: [" << func.to_string() << "]" << endl;
                         return node();
                     }
                 }
