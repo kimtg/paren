@@ -16,7 +16,7 @@
 #include <ctime>
 #include <memory>
 
-#define PAREN_VERSION "1.4.5"
+#define PAREN_VERSION "1.4.6"
 
 namespace libparen {
     using namespace std;
@@ -68,13 +68,11 @@ namespace libparen {
         vector<string> tokenize(const string &s);
         vector<node> parse(const string &s);
 
-        unordered_map<string, int> builtin_map;
         environment global_env; // variables
                 
         node eval(node &n, environment &env);
         node eval_all(vector<node> &lst);
-        void print_symbols();
-        void print_functions();
+        void print_symbols();        
         void print_logo();
         void prompt();
         void prompt2();
