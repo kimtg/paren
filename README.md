@@ -18,10 +18,11 @@ OPTIONS:
 Predefined Symbols:
  ! != % && * + ++ - -- /
  < <= == > >= E PI ^ apply begin
- ceil char-at chr dec double eval exit false filter floor
- fn fold for if inc int length list ln log10
- map nth pr prn quote rand range read-string set sqrt
- strcat string strlen system true type when while ||
+ ceil char-at chr cons dec double eval exit false filter
+ floor fn fold for if inc int length list ln
+ log10 map nth pr prn quote rand range read-string set
+ sqrt strcat string strlen system true type when while ||
+
 Etc.:
  (list) "string" ; end-of-line comment
 ```
@@ -70,6 +71,8 @@ true : bool
  : nil
 > (set adder (fn (amount) (fn (x) (+ x amount)))) (set add3 (adder 3)) (add3 4); lexical scoping
 7 : int
+> (cons 1 (list 2 3))
+(1 2 3) : list
 ```
 
 #### Recursion ####

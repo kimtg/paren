@@ -751,6 +751,16 @@ namespace libparen {
                                 cmd += eval(n.v_list[i], env).v_string;
                             }
                             return node(system(cmd.c_str()));}
+                        case node::CONS: { // (cons x lst): Returns a new list where x is the first element and lst is the rest.
+                            auto x = eval(n.v_list[1], env);
+                            auto lst = eval(n.v_list[2], env).v_list;
+                            vector<node> r;
+                            r.push_back(x);
+                            for (auto i = lst.begin(); i != lst.end(); i++) {
+                                r.push_back(*i);
+                            }
+                            return r;
+                        }
                         default: {
                             cerr << "Not implemented function: [" << func.v_string << "]" << endl;
                             return node();}
@@ -887,6 +897,7 @@ namespace libparen {
         global_env.env["prn"] = builtin(node::PRN);
         global_env.env["exit"] = builtin(node::EXIT);
         global_env.env["system"] = builtin(node::SYSTEM);
+        global_env.env["cons"] = builtin(node::CONS);
     }
 
     node paren::eval_string(string &s) {
