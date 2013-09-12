@@ -24,7 +24,7 @@ Predefined Symbols:
  set sqrt strcat string strlen system true type when while
  ||
 Macros:
- setfn
+ defn setfn
 Etc.:
  (list) "string" ; end-of-line comment
 ```

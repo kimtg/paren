@@ -986,6 +986,7 @@ namespace libparen {
         global_env.env["defmacro"] = builtin(node::DEFMACRO);
 
         eval_string("(defmacro setfn (name ...) (set name (fn ...)))");
+		eval_string("(defmacro defn (...) (setfn ...))");
     }
 
     node paren::eval_string(string &s) {
