@@ -252,6 +252,79 @@ namespace libparen {
         return n2;
     }
 
+    unordered_map<string, vector<node> > macros;
+
+    node apply_macro(node body, unordered_map<string, node> vars) {
+        if (body.type == node::T_LIST) {            
+            vector<node> &bvec = body.v_list;
+            vector<node> ret;            
+            for (unsigned int i = 0; i < bvec.size(); i++) {
+                node b = bvec.at(i);
+                if (b.v_string == "...") {
+                    node &vargs = vars[b.v_string];
+                    ret.insert(ret.end(), vargs.v_list.begin(), vargs.v_list.end());                    
+                } else ret.push_back(apply_macro(bvec.at(i), vars));
+            }
+            return node(ret);
+        } else {
+            string bstr = body.v_string;
+            if (vars.find(bstr) != vars.end()) return vars[bstr]; else return body;
+        }
+    }
+
+    node macroexpand(node n) {        
+        vector<node> nList = n.v_list;
+        if (macros.find(nList[0].v_string) != macros.end()) {            
+            vector<node> &macro = macros[nList[0].v_string];
+            unordered_map<string, node> macrovars;
+            vector<node> &argsyms = macro[0].v_list;            
+            for (unsigned int i = 0; i < argsyms.size(); i++) {
+                string argsym = argsyms.at(i).v_string;
+                if (argsym == "...") {
+                    vector<node> ellipsis;
+                    node n2(ellipsis);                    
+                    vector<node> &ellipsis2 = n2.v_list;
+                    for (unsigned int i2 = i + 1; i2 < nList.size(); i2++)
+                        ellipsis2.push_back(nList.at(i2));
+                    macrovars[argsym] = n2;
+                    break;
+                } else {
+                    macrovars[argsyms.at(i).v_string] = nList.at(i+1);                    
+                }
+            }
+            return apply_macro(macro[1], macrovars);
+        } else
+            return n;
+    }
+
+    node paren::compile(node &n) {
+        switch (n.type) {
+        case node::T_LIST: // function (FUNCTION ARGUMENT ..)
+            {
+                node func = compile(n.v_list[0]);                
+                if (func.type == node::T_SYMBOL && func.v_string == "defmacro") { // (defmacro add (a b) (+ a b)) ; define macro
+                    vector<node> v;
+                    v.push_back(n.v_list[2]);
+                    v.push_back(n.v_list[3]);                        
+                    macros[n.v_list[1].v_string] = v;
+                    return nil;
+                } else {
+                    if (macros.find(func.v_string) != macros.end()) {
+						auto expanded = macroexpand(n);
+                        return compile(expanded);
+                    } else {
+                        vector<node> r;
+                        for (auto i = n.v_list.begin(); i != n.v_list.end(); i++) {
+                            r.push_back(compile(*i));
+                        }
+                        return node(r);
+                    } 
+                }
+            }
+		default: return n;
+        }
+    }
+
     node paren::eval(node &n, environment &env) {
         switch (n.type) {
         case node::T_NIL:
@@ -799,6 +872,15 @@ namespace libparen {
         }
     }
 
+    vector<node> paren::compile_all(vector<node> &lst) {
+        vector<node> compiled;
+        int last = lst.size() - 1;        
+        for (int i = 0; i <= last; i++) {
+            compiled.push_back(compile(lst[i]));
+        }
+        return compiled;
+    }
+
     node paren::eval_all(vector<node> &lst) {
         int last = lst.size() - 1;
         if (last < 0) return node();
@@ -807,10 +889,11 @@ namespace libparen {
         }
         return eval(lst[last], global_env);
     }
-
-    void paren::print_symbols() {
-        int i = 0;    
-        map<string, node> ordered(global_env.env.begin(), global_env.env.end());
+        
+    template <typename T>
+    void print_map_keys(unordered_map<string, T> &m) {
+        int i=0;
+        map<string, T> ordered(m.begin(), m.end());
         for (auto iter = ordered.begin(); iter != ordered.end(); iter++) {
             printf(" %s", iter->first.c_str());
             i++;
@@ -822,7 +905,9 @@ namespace libparen {
     void paren::print_logo() {
         printf("Paren %s (C) 2013 Kim, Taegyoon\n", PAREN_VERSION);        
         puts("Predefined Symbols:");
-        print_symbols();
+        print_map_keys(global_env.env);
+        puts("Macros:");
+        print_map_keys(macros);
         puts("Etc.:");
         puts(" (list) \"string\" ; end-of-line comment");
     } 
@@ -898,11 +983,15 @@ namespace libparen {
         global_env.env["exit"] = builtin(node::EXIT);
         global_env.env["system"] = builtin(node::SYSTEM);
         global_env.env["cons"] = builtin(node::CONS);
+        global_env.env["defmacro"] = builtin(node::DEFMACRO);
+
+        eval_string("(defmacro setfn (name ...) (set name (fn ...)))");
     }
 
     node paren::eval_string(string &s) {
         auto vec = parse(s);
-        return eval_all(vec);
+		auto compiled = compile_all(vec);
+        return eval_all(compiled);
     }
 
     node paren::eval_string(const char* s) {

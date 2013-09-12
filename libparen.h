@@ -16,7 +16,7 @@
 #include <ctime>
 #include <memory>
 
-#define PAREN_VERSION "1.4.7"
+#define PAREN_VERSION "1.5"
 
 namespace libparen {
     using namespace std;
@@ -29,7 +29,7 @@ namespace libparen {
             STRLEN, STRCAT, CHAR_AT, CHR,
             INT, DOUBLE, STRING, READ_STRING, TYPE, SET,
             EVAL, QUOTE, FN, LIST, APPLY, FOLD, MAP, FILTER, RANGE, NTH, LENGTH, BEGIN,
-            PR, PRN, EXIT, SYSTEM, CONS};
+            PR, PRN, EXIT, SYSTEM, CONS, DEFMACRO};
         union {
             int v_int;
             double v_double;
@@ -70,9 +70,10 @@ namespace libparen {
 
         environment global_env; // variables
                 
-        node eval(node &n, environment &env);
+        node eval(node &n, environment &env);        
         node eval_all(vector<node> &lst);
-        void print_symbols();        
+        node compile(node &n);
+        vector<node> compile_all(vector<node> &lst);
         void print_logo();
         void prompt();
         void prompt2();

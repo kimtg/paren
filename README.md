@@ -18,11 +18,13 @@ OPTIONS:
 Predefined Symbols:
  ! != % && * + ++ - -- /
  < <= == > >= E PI ^ apply begin
- ceil char-at chr cons dec double eval exit false filter
- floor fn fold for if inc int length list ln
- log10 map nth pr prn quote rand range read-string set
- sqrt strcat string strlen system true type when while ||
-
+ ceil char-at chr cons dec defmacro double eval exit false
+ filter floor fn fold for if inc int length list
+ ln log10 map nth pr prn quote rand range read-string
+ set sqrt strcat string strlen system true type when while
+ ||
+Macros:
+ setfn
 Etc.:
  (list) "string" ; end-of-line comment
 ```
@@ -46,7 +48,7 @@ In a function, [lexical scoping](http://en.wikipedia.org/wiki/Lexical_scoping#Le
 3 : int
 > ((fn (x) (* x 2)) 3)
 6 : int
-> (set sum (fn (x y) (+ x y)))
+> (setfn sum (x y) (+ x y))
  : nil
 > (sum 1 2)
 3 : int
@@ -94,6 +96,12 @@ true : bool
 4 : int
 > (length (list 1 2 3))
 3 : int
+```
+
+### Macro ###
+```
+> (defmacro infix (a op ...) (op a ...)) (infix 3 + 4 5)
+12 : int
 ```
 
 ### System Command (Shell) ###
