@@ -14,12 +14,13 @@
 #include <unordered_map>
 #include <map>
 #include <ctime>
-#include <memory>
 
-#define PAREN_VERSION "1.5.1"
+#define PAREN_VERSION "1.5.2"
 
 namespace libparen {
     using namespace std;
+
+	struct environment;
 
     struct node {
         enum {T_NIL, T_INT, T_DOUBLE, T_BOOL, T_STRING, T_SYMBOL, T_LIST, T_BUILTIN, T_FN} type;
@@ -37,7 +38,7 @@ namespace libparen {
         };
         string v_string;
         vector<node> v_list;
-        shared_ptr<void> env; // if T_FN, actually (environment *). to avoid mutual reference
+		environment *outer_env; // if T_FN
 
         node();
         node(int a);

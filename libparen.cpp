@@ -248,7 +248,7 @@ namespace libparen {
     node fn(node n, environment *outer_env) {
         node n2(n);
         n2.type = node::T_FN;
-        n2.env = shared_ptr<void>(new environment(outer_env));
+		n2.outer_env = outer_env;
         return n2;
     }
 
@@ -846,18 +846,18 @@ namespace libparen {
                         // (fn (ARGUMENT ..) BODY ..)
                         vector<node> &arg_syms = f[1].v_list;
 
-                        environment *local_env = (environment *)func.env.get();
+						environment local_env(func.outer_env);
                         int alen = arg_syms.size();
                         for (int i=0; i<alen; i++) { // assign arguments
                             string &k = arg_syms.at(i).v_string;
-                            local_env->env[k] = eval(n.v_list.at(i + 1), env);
+							local_env.env[k] = eval(n.v_list.at(i+1), env);
                         }
 
                         int flen = f.size();
                         for (int i=2; i<flen-1; i++) { // body
-                            eval(f.at(i), *local_env);
+                            eval(f.at(i), local_env);
                         }
-                        node ret = eval(f.at(flen-1), *local_env);
+                        node ret = eval(f.at(flen-1), local_env);
                         return ret;
                     }
                     else {
