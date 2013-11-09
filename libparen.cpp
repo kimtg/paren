@@ -225,7 +225,7 @@ namespace libparen {
     environment::environment(environment *outer): outer(outer) {}    
 
     node &environment::get(const string &name) {
-        auto found = env.find(name);
+        map<string, node>::iterator found = env.find(name);
         if (found != env.end()) {
             return found->second;
         }
@@ -252,9 +252,9 @@ namespace libparen {
         return n2;
     }
 
-    unordered_map<string, vector<node> > macros;
+    map<string, vector<node> > macros;
 
-    node apply_macro(node body, unordered_map<string, node> vars) {
+    node apply_macro(node body, map<string, node> vars) {
         if (body.type == node::T_LIST) {            
             vector<node> &bvec = body.v_list;
             vector<node> ret;            
@@ -276,7 +276,7 @@ namespace libparen {
         vector<node> nList = n.v_list;
         if (macros.find(nList[0].v_string) != macros.end()) {            
             vector<node> &macro = macros[nList[0].v_string];
-            unordered_map<string, node> macrovars;
+            map<string, node> macrovars;
             vector<node> &argsyms = macro[0].v_list;            
             for (unsigned int i = 0; i < argsyms.size(); i++) {
                 string argsym = argsyms.at(i).v_string;
@@ -310,11 +310,11 @@ namespace libparen {
                     return nil;
                 } else {
                     if (macros.find(func.v_string) != macros.end()) {
-						auto expanded = macroexpand(n);
+						node expanded = macroexpand(n);
                         return compile(expanded);
                     } else {
                         vector<node> r;
-                        for (auto i = n.v_list.begin(); i != n.v_list.end(); i++) {
+                        for (vector<node>::iterator i = n.v_list.begin(); i != n.v_list.end(); i++) {
                             r.push_back(compile(*i));
                         }
                         return node(r);
@@ -363,14 +363,14 @@ namespace libparen {
                                 node first = eval(n.v_list[1], env);
                                 if (first.type == node::T_INT) {
                                     int sum = first.v_int;
-                                    for (auto i = n.v_list.begin() + 2; i != n.v_list.end(); i++) {
+                                    for (vector<node>::iterator i = n.v_list.begin() + 2; i != n.v_list.end(); i++) {
                                         sum += eval(*i, env).to_int();
                                     }
                                     return node(sum);
                                 }
                                 else {
                                     double sum = first.v_double;
-                                    for (auto i = n.v_list.begin() + 2; i != n.v_list.end(); i++) {
+                                    for (vector<node>::iterator i = n.v_list.begin() + 2; i != n.v_list.end(); i++) {
                                         sum += eval(*i, env).to_double();
                                     }
                                     return node(sum);
@@ -383,14 +383,14 @@ namespace libparen {
                                 node first = eval(n.v_list[1], env);
                                 if (first.type == node::T_INT) {
                                     int sum = first.v_int;
-                                    for (auto i = n.v_list.begin() + 2; i != n.v_list.end(); i++) {
+                                    for (vector<node>::iterator i = n.v_list.begin() + 2; i != n.v_list.end(); i++) {
                                         sum -= eval(*i, env).to_int();
                                     }
                                     return node(sum);
                                 }
                                 else {
                                     double sum = first.v_double;
-                                    for (auto i = n.v_list.begin() + 2; i != n.v_list.end(); i++) {
+                                    for (vector<node>::iterator i = n.v_list.begin() + 2; i != n.v_list.end(); i++) {
                                         sum -= eval(*i, env).to_double();
                                     }
                                     return node(sum);
@@ -403,14 +403,14 @@ namespace libparen {
                                 node first = eval(n.v_list[1], env);
                                 if (first.type == node::T_INT) {
                                     int sum = first.v_int;
-                                    for (auto i = n.v_list.begin() + 2; i != n.v_list.end(); i++) {
+                                    for (vector<node>::iterator i = n.v_list.begin() + 2; i != n.v_list.end(); i++) {
                                         sum *= eval(*i, env).to_int();
                                     }
                                     return node(sum);
                                 }
                                 else {
                                     double sum = first.v_double;
-                                    for (auto i = n.v_list.begin() + 2; i != n.v_list.end(); i++) {
+                                    for (vector<node>::iterator i = n.v_list.begin() + 2; i != n.v_list.end(); i++) {
                                         sum *= eval(*i, env).to_double();
                                     }
                                     return node(sum);
@@ -423,14 +423,14 @@ namespace libparen {
                                 node first = eval(n.v_list[1], env);
                                 if (first.type == node::T_INT) {
                                     int acc = first.v_int;
-                                    for (auto i = n.v_list.begin() + 2; i != n.v_list.end(); i++) {
+                                    for (vector<node>::iterator i = n.v_list.begin() + 2; i != n.v_list.end(); i++) {
                                         acc /= eval(*i, env).to_int();
                                     }
                                     return node(acc);
                                 }
                                 else {
                                     double acc = first.v_double;
-                                    for (auto i = n.v_list.begin() + 2; i != n.v_list.end(); i++) {
+                                    for (vector<node>::iterator i = n.v_list.begin() + 2; i != n.v_list.end(); i++) {
                                         acc /= eval(*i, env).to_double();
                                     }
                                     return node(acc);
@@ -509,13 +509,13 @@ namespace libparen {
                             node first = eval(n.v_list[1], env);
                             if (first.type == node::T_INT) {
                                 int firstv = first.v_int;
-                                for (auto i = n.v_list.begin() + 2; i != n.v_list.end(); i++) {
+                                for (vector<node>::iterator i = n.v_list.begin() + 2; i != n.v_list.end(); i++) {
                                     if (eval(*i, env).to_int() != firstv) {return node(false);}
                                 }
                             }
                             else {
                                 double firstv = first.v_double;
-                                for (auto i = n.v_list.begin() + 2; i != n.v_list.end(); i++) {
+                                for (vector<node>::iterator i = n.v_list.begin() + 2; i != n.v_list.end(); i++) {
                                     if (eval(*i, env).to_double() != firstv) {return node(false);}
                                 }
                             }
@@ -524,13 +524,13 @@ namespace libparen {
                             node first = eval(n.v_list[1], env);
                             if (first.type == node::T_INT) {
                                 int firstv = first.v_int;
-                                for (auto i = n.v_list.begin() + 2; i != n.v_list.end(); i++) {
+                                for (vector<node>::iterator i = n.v_list.begin() + 2; i != n.v_list.end(); i++) {
                                     if (eval(*i, env).to_int() == firstv) {return node(false);}
                                 }
                             }
                             else {
                                 double firstv = first.v_double;
-                                for (auto i = n.v_list.begin() + 2; i != n.v_list.end(); i++) {
+                                for (vector<node>::iterator i = n.v_list.begin() + 2; i != n.v_list.end(); i++) {
                                     if (eval(*i, env).to_double() == firstv) {return node(false);}
                                 }
                             }
@@ -572,12 +572,12 @@ namespace libparen {
                                 return node(first.v_double >= second.to_double());
                             }}
                         case node::ANDAND: { // (&& X ..) short-circuit
-                            for (auto i = n.v_list.begin() + 1; i != n.v_list.end(); i++) {
+                            for (vector<node>::iterator i = n.v_list.begin() + 1; i != n.v_list.end(); i++) {
                                 if (!eval(*i, env).v_bool) {return node(false);}
                             }
                             return node(true);}
                         case node::OROR: { // (|| X ..) short-circuit
-                            for (auto i = n.v_list.begin() + 1; i != n.v_list.end(); i++) {
+                            for (vector<node>::iterator i = n.v_list.begin() + 1; i != n.v_list.end(); i++) {
                                 if (eval(*i, env).v_bool) {return node(true);}
                             }
                             return node(false);}
@@ -662,7 +662,7 @@ namespace libparen {
                             if (len <= 1) return node("");
                             node first = eval(n.v_list[1], env);
                             string acc = first.to_string();
-                            for (auto i = n.v_list.begin() + 2; i != n.v_list.end(); i++) {
+                            for (vector<node>::iterator i = n.v_list.begin() + 2; i != n.v_list.end(); i++) {
                                 acc += eval(*i, env).to_string();
                             }
                             return node(acc);}
@@ -796,8 +796,8 @@ namespace libparen {
                             return eval(n.v_list[last], env);}
                         case node::PR: // (pr X ..)
                             {
-                                auto first = n.v_list.begin() + 1;
-                                for (auto i = first; i != n.v_list.end(); i++) {
+                                vector<node>::iterator first = n.v_list.begin() + 1;
+                                for (vector<node>::iterator i = first; i != n.v_list.end(); i++) {
                                     if (i != first) printf(" ");
                                     printf("%s", eval(*i, env).to_string().c_str());
                                 }
@@ -805,8 +805,8 @@ namespace libparen {
                             }
                         case node::PRN: // (prn X ..)
                             {
-                                auto first = n.v_list.begin() + 1;
-                                for (auto i = first; i != n.v_list.end(); i++) {
+                                vector<node>::iterator first = n.v_list.begin() + 1;
+                                for (vector<node>::iterator i = first; i != n.v_list.end(); i++) {
                                     if (i != first) printf(" ");
                                     printf("%s", eval(*i, env).to_string().c_str());
                                 }
@@ -825,11 +825,11 @@ namespace libparen {
                             }
                             return node(system(cmd.c_str()));}
                         case node::CONS: { // (cons x lst): Returns a new list where x is the first element and lst is the rest.
-                            auto x = eval(n.v_list[1], env);
-                            auto lst = eval(n.v_list[2], env).v_list;
+                            node x = eval(n.v_list[1], env);
+                            vector<node> lst = eval(n.v_list[2], env).v_list;
                             vector<node> r;
                             r.push_back(x);
-                            for (auto i = lst.begin(); i != lst.end(); i++) {
+                            for (vector<node>::iterator i = lst.begin(); i != lst.end(); i++) {
                                 r.push_back(*i);
                             }
                             return r;
@@ -891,10 +891,9 @@ namespace libparen {
     }
         
     template <typename T>
-    void print_map_keys(unordered_map<string, T> &m) {
+    void print_map_keys(map<string, T> &m) {
         int i=0;
-        map<string, T> ordered(m.begin(), m.end());
-        for (auto iter = ordered.begin(); iter != ordered.end(); iter++) {
+        for (typename map<string, T>::iterator iter = m.begin(); iter != m.end(); iter++) {
             printf(" %s", iter->first.c_str());
             i++;
             if (i % 10 == 0) puts("");
@@ -990,8 +989,8 @@ namespace libparen {
     }
 
     node paren::eval_string(string &s) {
-        auto vec = parse(s);
-		auto compiled = compile_all(vec);
+        vector<node> vec = parse(s);
+		vector<node> compiled = compile_all(vec);
         return eval_all(compiled);
     }
 

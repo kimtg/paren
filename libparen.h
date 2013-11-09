@@ -11,11 +11,10 @@
 #include <vector>
 #include <cstdlib>
 #include <cmath>
-#include <unordered_map>
 #include <map>
 #include <ctime>
 
-#define PAREN_VERSION "1.5.2"
+#define PAREN_VERSION "1.5.3"
 
 namespace libparen {
     using namespace std;
@@ -55,7 +54,7 @@ namespace libparen {
     };
 
     struct environment {
-        unordered_map<string, node> env;
+        map<string, node> env;
         environment *outer;
         environment();
         environment(environment *outer);
