@@ -48,16 +48,19 @@ namespace libparen {
         }
     }
     inline string node::to_string() {
-        stringstream ss;
-        ss.precision(20);
+		char buf[32];
+		string ret;
         switch (type) {
         case T_NIL: break;
         case T_INT:
-            ss << v_int; break;
+			sprintf(buf, "%d", v_int);
+			ret = buf; break;
         case T_BUILTIN:
-            ss << "builtin." << v_int; break;
+			sprintf(buf, "%d", v_int);
+			ret = "builtin." + string(buf); break;
         case T_DOUBLE:
-            ss << v_double; break;
+			sprintf(buf, "%.20f", v_double);
+            ret = buf; break;
         case T_BOOL:
             return (v_bool ? "true" : "false");
         case T_STRING:
@@ -66,16 +69,16 @@ namespace libparen {
         case T_FN:
         case T_LIST:
             {
-                ss << '(';
+                ret = '(';
                 for (vector<node>::iterator iter = v_list.begin(); iter != v_list.end(); iter++) {
-                    if (iter != v_list.begin()) ss << ' ';
-                    ss << iter->to_string();
+                    if (iter != v_list.begin()) ret += ' ';
+                    ret += iter->to_string();
                 }
-                ss << ')';
+                ret += ')';
                 break;
             }
         }
-        return ss.str();
+		return ret;
     }
     inline string node::type_str() {
         switch (type) {
@@ -1019,7 +1022,7 @@ namespace libparen {
     }
 
     inline void paren::eval_print(string &s) {
-        cout << eval_string(s).str_with_type() << endl;
+		puts(eval_string(s).str_with_type().c_str());
     }
 
     // read-eval-print loop

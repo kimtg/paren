@@ -6,7 +6,7 @@
 #define LIBPAREN_H
 
 #include <iostream>
-#include <sstream>
+#include <string>
 #include <cstdio>
 #include <vector>
 #include <cstdlib>
@@ -14,7 +14,7 @@
 #include <map>
 #include <ctime>
 
-#define PAREN_VERSION "1.5.5"
+#define PAREN_VERSION "1.5.6"
 
 namespace libparen {
     using namespace std;
