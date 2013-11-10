@@ -210,6 +210,7 @@ namespace libparen {
                     node n;
                     n.type = node::T_SYMBOL;
                     n.v_string = tok;
+					n.p_node = NULL;
                     ret.push_back(n);
                 }
             }
@@ -238,6 +239,23 @@ namespace libparen {
             }
         }
     }
+
+	node &environment::get(node &k) {
+		if (k.p_node != NULL) { // cached
+			return *k.p_node;
+		} else {
+			return *(k.p_node = &get(k.v_string)); // make cache
+		}
+	}
+
+	node &environment::set(node &k, node &v) {
+		if (k.p_node != NULL) { // cached
+			*k.p_node = v;
+		} else {
+			k.p_node = &(env[k.v_string] = v); // make cache
+		}
+		return k;
+	}
 
     node builtin(int b) {
         node n(b);
@@ -339,9 +357,10 @@ namespace libparen {
             }
         case node::T_SYMBOL:
             {
-                node &n2 = env.get(n.v_string);
-                if (n2.type != node::T_NIL)
+				node &n2 = env.get(n);
+                if (n2.type != node::T_NIL) {
                     return n2;
+				}
                 else {
                     cerr << "Unknown variable: " << n.v_string << endl;
                     return nil;
@@ -467,27 +486,27 @@ namespace libparen {
                         case node::PLUSPLUS: { // (++ X)
                                 int len = n.v_list.size();
                                 if (len <= 1) return node(0);
-                                node first = eval(n.v_list[1], env);
+								node &first = env.get(n.v_list[1]);
                                 if (first.type == node::T_INT) {
-                                    env.get(n.v_list[1].v_string).v_int++;
-                                    return node();
+									first.v_int++;
+                                    return first;
                                 }
                                 else {
-                                    env.get(n.v_list[1].v_string).v_double++;
-                                    return node();
+									first.v_double++;
+                                    return first;
                                 }
                             }
                         case node::MINUSMINUS: { // (-- X)
                                 int len = n.v_list.size();
                                 if (len <= 1) return node(0);
-                                node first = eval(n.v_list[1], env);
+								node &first = env.get(n.v_list[1]);
                                 if (first.type == node::T_INT) {
-                                    env.get(n.v_list[1].v_string).v_int--;
-                                    return node();
+									first.v_int--;
+									return first;
                                 }
                                 else {
-                                    env.get(n.v_list[1].v_string).v_double--;
-                                    return node();
+									first.v_double--;
+									return first;
                                 }
                             }
                         case node::FLOOR: { // (floor X)
@@ -501,9 +520,9 @@ namespace libparen {
                         case node::RAND: { // (rand)
                             return node(rand_double());}
                         case node::SET: // (set SYMBOL VALUE)
-                            {                            
-                                env.env[n.v_list[1].v_string] = eval(n.v_list[2], env);
-                                return node();
+                            {
+								node v = eval(n.v_list[2], env);
+								return env.set(n.v_list[1], v);
                             }
                         case node::EQEQ: { // (== X ..) short-circuit                    
                             node first = eval(n.v_list[1], env);
@@ -609,7 +628,7 @@ namespace libparen {
                                 if (start.type == node::T_INT) {                            
                                     int last = eval(n.v_list[3], env).to_int();
                                     int step = eval(n.v_list[4], env).to_int();                                
-                                    int &a = env.get(n.v_list[1].v_string).v_int;
+									int &a = env.get(n.v_list[1]).v_int;
                                     if (step >= 0) {
                                         for (; a <= last; a += step) {
                                             for (int i = 5; i < len; i++) {
@@ -628,7 +647,7 @@ namespace libparen {
                                 else {
                                     double last = eval(n.v_list[3], env).to_double();
                                     double step = eval(n.v_list[4], env).to_double();                                
-                                    double &a = env.get(n.v_list[1].v_string).v_double;
+									double &a = env.get(n.v_list[1]).v_double;
                                     if (step >= 0) {
                                         for (; a <= last; a += step) {
                                             for (int i = 5; i < len; i++) {

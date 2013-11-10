@@ -14,7 +14,7 @@
 #include <map>
 #include <ctime>
 
-#define PAREN_VERSION "1.5.3"
+#define PAREN_VERSION "1.5.4"
 
 namespace libparen {
     using namespace std;
@@ -34,10 +34,11 @@ namespace libparen {
             int v_int;
             double v_double;
             bool v_bool;
+			node *p_node; // if T_SYMBOL, cached address of the data
+			environment *outer_env; // if T_FN
         };
         string v_string;
         vector<node> v_list;
-		environment *outer_env; // if T_FN
 
         node();
         node(int a);
@@ -59,6 +60,8 @@ namespace libparen {
         environment();
         environment(environment *outer);
         node &get(const string &name);
+		node &get(node &k);
+		node &set(node &k, node &v);
     };
 
     struct paren {
