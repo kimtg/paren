@@ -254,7 +254,7 @@ namespace libparen {
 		} else {
 			k.p_node = &(env[k.v_string] = v); // make cache
 		}
-		return k;
+		return *k.p_node;
 	}
 
     node builtin(int b) {
