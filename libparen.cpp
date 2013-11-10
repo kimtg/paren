@@ -322,6 +322,7 @@ namespace libparen {
         switch (n.type) {
         case node::T_LIST: // function (FUNCTION ARGUMENT ..)
             {
+				if (n.v_list.size() == 0) return nil;
                 node func = compile(n.v_list[0]);                
                 if (func.type == node::T_SYMBOL && func.v_string == "defmacro") { // (defmacro add (a b) (+ a b)) ; define macro
                     vector<node> v;
@@ -372,7 +373,6 @@ namespace libparen {
             }
         case node::T_LIST: // function (FUNCTION ARGUMENT ..)
             {
-                if (n.v_list.size() == 0) return node();
                 node func = eval(n.v_list[0], env);
                 int builtin = -1;
                 if (func.type == node::T_BUILTIN) {
@@ -622,7 +622,7 @@ namespace libparen {
                                 }
                                 return eval(n.v_list[len - 1], env); // returns last EXPR
                             }
-                            return node();}
+                            return nil;}
                         case node::FOR: // (for SYMBOL START END STEP EXPR ..)
                             {
                                 node start = eval(n.v_list[2], env);
@@ -666,7 +666,7 @@ namespace libparen {
                                         }
                                     }
                                 }
-                                return node();
+                                return nil;
                             }
                         case node::WHILE: { // (while CONDITION EXPR ..)
                             node &cond = n.v_list[1];
@@ -676,7 +676,7 @@ namespace libparen {
                                     eval(n.v_list[i], env);
                                 }
                             }
-                            return node(); }
+                            return nil; }
                         case node::STRLEN: { // (strlen X)
                             return node((int) eval(n.v_list[1], env).v_string.size());}
                         case node::STRCAT: { // (strcat X ..)
@@ -811,7 +811,7 @@ namespace libparen {
                             return node((int) lst.size());}
                         case node::BEGIN: { // (begin X ..)                    
                             int last = n.v_list.size() - 1;
-                            if (last <= 0) return node();
+                            if (last <= 0) return nil;
                             for (int i = 1; i < last; i++) {
                                 eval(n.v_list[i], env);
                             }
@@ -823,7 +823,7 @@ namespace libparen {
                                     if (i != first) printf(" ");
                                     printf("%s", eval(*i, env).to_string().c_str());
                                 }
-                                return node();
+                                return nil;
                             }
                         case node::PRN: // (prn X ..)
                             {
@@ -833,12 +833,12 @@ namespace libparen {
                                     printf("%s", eval(*i, env).to_string().c_str());
                                 }
                                 puts("");
-                                return node();
+                                return nil;
                             }
                         case node::EXIT: { // (exit X)
                                 puts("");
                                 exit(eval(n.v_list[1], env).to_int());
-                                return node(); }
+                                return nil; }
                         case node::SYSTEM: { // Invokes the command processor to execute a command.
                             string cmd;
                             for (unsigned int i = 1; i < n.v_list.size(); i++) {
@@ -858,7 +858,7 @@ namespace libparen {
                         }
                         default: {
                             cerr << "Not implemented function: [" << func.v_string << "]" << endl;
-                            return node();}
+                            return nil;}
                     } // end switch
                 }
                 else {
@@ -884,13 +884,13 @@ namespace libparen {
                     }
                     else {
                         cerr << "Unknown function: [" << func.to_string() << "]" << endl;
-                        return node();
+                        return nil;
                     }
                 }
             }
         default:
             cerr << "Unknown type" << endl;
-            return node();
+            return nil;
         }
     }
 
@@ -905,7 +905,7 @@ namespace libparen {
 
     node paren::eval_all(vector<node> &lst) {
         int last = lst.size() - 1;
-        if (last < 0) return node();
+        if (last < 0) return nil;
         for (int i = 0; i < last; i++) {
             eval(lst[i], global_env);
         }
