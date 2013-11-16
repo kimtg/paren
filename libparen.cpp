@@ -14,7 +14,7 @@ namespace libparen {
     node::node(int a): type(T_INT), v_int(a) {}
     node::node(double a): type(T_DOUBLE), v_double(a) {}
     node::node(bool a): type(T_BOOL), v_bool(a) {}    
-    node::node(const string a): type(T_STRING), v_string(a) {}
+    node::node(const string &a): type(T_STRING), v_string(a) {}
     node::node(const vector<node> &a): type(T_LIST), v_list(a) {}
     node nil;
 

@@ -14,7 +14,7 @@
 #include <map>
 #include <ctime>
 
-#define PAREN_VERSION "1.5.7"
+#define PAREN_VERSION "1.5.8"
 
 namespace libparen {
     using namespace std;
@@ -44,7 +44,7 @@ namespace libparen {
         node(int a);
         node(double a);
         node(bool a);        
-        node(const string a);
+        node(const string &a);
         node(const vector<node> &a);
 
         int to_int(); // convert to int
