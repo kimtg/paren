@@ -626,7 +626,8 @@ namespace libparen {
                         case node::FOR: // (for SYMBOL START END STEP EXPR ..)
                             {
                                 node start = eval(n.v_list[2], env);
-                                env.env[n.v_list[1].v_string] = start;
+                                //env.env[n.v_list[1].v_string] = start;
+								env.set(n.v_list[1], start);
                                 int len = n.v_list.size();
                                 if (start.type == node::T_INT) {                            
                                     int last = eval(n.v_list[3], env).to_int();
