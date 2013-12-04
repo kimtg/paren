@@ -59,7 +59,7 @@ namespace libparen {
 			sprintf(buf, "%d", v_int);
 			ret = "builtin." + string(buf); break;
         case T_DOUBLE:
-			sprintf(buf, "%.20f", v_double);
+			sprintf(buf, "%.16g", v_double);
             ret = buf; break;
         case T_BOOL:
             return (v_bool ? "true" : "false");
