@@ -857,6 +857,14 @@ namespace libparen {
                             }
                             return r;
                         }
+						case node::READ_LINE: {
+							string line;
+							if (!getline(cin, line)) { // EOF								
+								return nil;
+							} else {
+								return node(line);
+							}
+						}
                         default: {
                             cerr << "Not implemented function: [" << func.v_string << "]" << endl;
                             return nil;}
@@ -1004,6 +1012,7 @@ namespace libparen {
         global_env.env["system"] = builtin(node::SYSTEM);
         global_env.env["cons"] = builtin(node::CONS);
         global_env.env["defmacro"] = builtin(node::DEFMACRO);
+		global_env.env["read-line"] = builtin(node::READ_LINE);
 
         eval_string("(defmacro setfn (name ...) (set name (fn ...)))");
 		eval_string("(defmacro defn (...) (setfn ...))");
