@@ -39,6 +39,12 @@ Etc.:
 (prn "Hello, World!")
 ```
 
+### Comment ###
+```
+#!/usr/bin/paren
+; comment
+```
+
 ### Function ###
 
 In a function, [lexical scoping](http://en.wikipedia.org/wiki/Lexical_scoping#Lexical_scoping) is used.

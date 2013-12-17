@@ -131,7 +131,7 @@ namespace libparen {
                 if (c == ' ' || c == '\t' || c == '\r' || c == '\n') {
                     emit();
                 }
-                else if (c == ';') { // end-of-line comment
+				else if (c == ';' || c == '#') { // end-of-line comment
                     emit();
                     do pos++; while (pos <= last && s.at(pos) != '\n');
                 }
@@ -930,8 +930,6 @@ namespace libparen {
         print_map_keys(global_env.env);
         puts("Macros:");
         print_map_keys(macros);
-        puts("Etc.:");
-        puts(" (list) \"string\" ; end-of-line comment");
     } 
 
     void paren::prompt() {
