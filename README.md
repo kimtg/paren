@@ -20,13 +20,11 @@ Predefined Symbols:
  < <= == > >= E PI ^ apply begin
  ceil char-at chr cons dec defmacro double eval exit false
  filter floor fn fold for if inc int length list
- ln log10 map nth pr prn quote rand range read-string
- set sqrt strcat string strlen system true type when while
- ||
+ ln log10 map nth pr prn quote rand range read-line
+ read-string set slurp spit sqrt strcat string strlen system true
+ type when while ||
 Macros:
  defn setfn
-Etc.:
- (list) "string" ; end-of-line comment
 ```
 
 ## Files ##
