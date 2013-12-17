@@ -3,13 +3,13 @@
 
 #include <cstdio>
 #include <cstring>
+#include <string>
 #include "libparen.h"
-
-using namespace libparen;
+using namespace std;
 
 int main(int argc, char *argv[]) {    
     if (argc <= 1) {
-        paren p;
+        libparen::paren p;
         p.print_logo();
         p.repl();
         puts("");
@@ -32,22 +32,11 @@ int main(int argc, char *argv[]) {
 
     // execute files, one by one
     for (int i = 1; i < argc; i++) {
-        paren p;
-        FILE *file = fopen(argv[i], "r");
-        if (file != NULL) {
-            fseek(file, 0, SEEK_END);
-            long size = ftell(file);
-            fseek(file, 0, SEEK_SET);
-            char *code = (char *) malloc((size + 1) * sizeof(char)); // size + null
-            code[size] = 0;
-            fread(code, sizeof(char), size, file);
-            fclose(file);
-            
-            string strCode(code);            
-            p.eval_string(strCode);
-            free(code); code = NULL;
-        }
-        else {
+        libparen::paren p;
+		string code;
+		if (libparen::slurp(string(argv[i]), code)) {
+			p.eval_string(code);
+		} else {
             fprintf(stderr, "Cannot open file: %s\n", argv[i]);
         }
     }

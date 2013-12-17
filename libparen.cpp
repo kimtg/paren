@@ -857,13 +857,26 @@ namespace libparen {
                             }
                             return r;
                         }
-						case node::READ_LINE: {
+						case node::READ_LINE: { // (read-line)
 							string line;
 							if (!getline(cin, line)) { // EOF								
 								return nil;
 							} else {
 								return node(line);
 							}
+						}
+						case node::SLURP: { // (slurp FILENAME)
+							string filename = eval(n.v_list[1], env).v_string;
+							string str;
+							if (slurp(filename, str))
+								return node(str);
+							else
+								return nil;
+						}
+						case node::SPIT: { // (spit FILENAME STRING)
+							string filename = eval(n.v_list[1], env).v_string;
+							string str = eval(n.v_list[2], env).v_string;
+							return node(spit(filename, str));
 						}
                         default: {
                             cerr << "Not implemented function: [" << func.v_string << "]" << endl;
@@ -1013,6 +1026,8 @@ namespace libparen {
         global_env.env["cons"] = builtin(node::CONS);
         global_env.env["defmacro"] = builtin(node::DEFMACRO);
 		global_env.env["read-line"] = builtin(node::READ_LINE);
+		global_env.env["slurp"] = builtin(node::SLURP);
+		global_env.env["spit"] = builtin(node::SPIT);
 
         eval_string("(defmacro setfn (name ...) (set name (fn ...)))");
 		eval_string("(defmacro defn (...) (setfn ...))");
@@ -1062,4 +1077,38 @@ namespace libparen {
         string s(name);
         global_env.env[s] = value;
     }
+
+	// extracts characters from filename and stores them into str
+	bool slurp(string filename, string &str) {        
+		FILE *file = fopen(filename.c_str(), "r");
+		if (file != NULL) {
+			fseek(file, 0, SEEK_END);
+			long size = ftell(file);
+			fseek(file, 0, SEEK_SET);
+			char *buf = (char *) malloc((size + 1) * sizeof(char)); // size + null
+			buf[size] = 0;
+			fread(buf, sizeof(char), size, file);
+			fclose(file);
+
+			str = string(buf, size);
+			free(buf);
+			return true;
+		}
+		else {
+			return false;
+		}
+	}
+
+	// Opposite of slurp. Writes str to filename.
+	int spit(string filename, const string &str) {
+		FILE *file = fopen(filename.c_str(), "w");
+		if (file != NULL) {
+			int written = fwrite(str.data(), sizeof(char), str.length(), file);
+			fclose(file);
+			return written;		
+		}
+		else {
+			return -1;
+		}
+	}
 } // namespace libparen

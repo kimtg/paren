@@ -14,7 +14,7 @@
 #include <map>
 #include <ctime>
 
-#define PAREN_VERSION "1.5.12"
+#define PAREN_VERSION "1.5.13"
 
 namespace libparen {
     using namespace std;
@@ -29,7 +29,7 @@ namespace libparen {
             STRLEN, STRCAT, CHAR_AT, CHR,
             INT, DOUBLE, STRING, READ_STRING, TYPE, SET,
             EVAL, QUOTE, FN, LIST, APPLY, FOLD, MAP, FILTER, RANGE, NTH, LENGTH, BEGIN,
-            PR, PRN, EXIT, SYSTEM, CONS, DEFMACRO, READ_LINE};
+            PR, PRN, EXIT, SYSTEM, CONS, DEFMACRO, READ_LINE, SLURP, SPIT};
         union {
             int v_int;
             double v_double;
@@ -89,5 +89,8 @@ namespace libparen {
         node &get(const char* name);
         void set(const char* name, node value);
     }; // struct paren
+
+	bool slurp(string filename, string &str);
+	int spit(string filename, const string &str);
 } // namespace libparen
 #endif
