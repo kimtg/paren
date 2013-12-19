@@ -2,6 +2,7 @@
 // Paren language core
 
 #include "libparen.h"
+#include <algorithm>
 
 namespace libparen {
     using namespace std;
@@ -182,6 +183,21 @@ namespace libparen {
         return tokenizer(s).tokenize();
     }
     
+    map<string, int> symcode;
+    vector<string> symname;
+    int ToCode(const string &name) {
+        int r;
+		map<string, int>::iterator found = symcode.find(name);
+		if (found != symcode.end()) {
+			return found->second;
+		} else {
+			r = symcode.size();
+			symcode[name] = r;
+			symname.push_back(name);
+			return r;
+		}        
+    }
+
     class parser {        
     private:
         int pos;
@@ -214,6 +230,7 @@ namespace libparen {
                     n.type = node::T_SYMBOL;
                     n.v_string = tok;
 					n.p_node = NULL;
+					n.code = ToCode(tok);
                     ret.push_back(n);
                 }
             }
@@ -228,14 +245,14 @@ namespace libparen {
     environment::environment(): outer(NULL) {}
     environment::environment(environment *outer): outer(outer) {}    
 
-    node &environment::get(const string &name) {
-        map<string, node>::iterator found = env.find(name);
+    node &environment::get(int code) {
+        map<int, node>::iterator found = env.find(code);
         if (found != env.end()) {
             return found->second;
         }
         else {
             if (outer != NULL) {
-                return outer->get(name);
+                return outer->get(code);
             }
             else {
                 return nil;
@@ -244,18 +261,20 @@ namespace libparen {
     }
 
 	node &environment::get(node &k) {
+		//return get(k.code);
 		if (k.p_node != NULL) { // cached
 			return *k.p_node;
 		} else {
-			return *(k.p_node = &get(k.v_string)); // make cache
+			return *(k.p_node = &get(k.code)); // make cache
 		}
 	}
 
 	node &environment::set(node &k, node &v) {
+		//return env[k.code] = v;
 		if (k.p_node != NULL) { // cached
 			*k.p_node = v;
 		} else {
-			k.p_node = &(env[k.v_string] = v); // make cache
+			k.p_node = &(env[k.code] = v); // make cache
 		}
 		return *k.p_node;
 	}
@@ -893,8 +912,10 @@ namespace libparen {
 						environment local_env(func.outer_env);
                         int alen = arg_syms.size();
                         for (int i=0; i<alen; i++) { // assign arguments
-                            string &k = arg_syms.at(i).v_string;
-							local_env.env[k] = eval(n.v_list.at(i+1), env);
+                            //string &k = arg_syms.at(i).v_string;
+							//local_env.env[k] = eval(n.v_list.at(i+1), env);
+							node &k = arg_syms[i];
+							local_env.env[k.code] = eval(n.v_list.at(i+1), env);
                         }
 
                         int flen = f.size();
@@ -946,10 +967,20 @@ namespace libparen {
     }
     
     void paren::print_logo() {
-        printf("Paren %s (C) 2013 Kim, Taegyoon\n", PAREN_VERSION);        
+        printf("Paren %s (C) 2013 Kim, Taegyoon (https://bitbucket.org/ktg/paren)\n", PAREN_VERSION);        
         puts("Predefined Symbols:");
-        print_map_keys(global_env.env);
-        puts("Macros:");
+        //print_map_keys(global_env.env);
+		vector<string> v;
+		for (map<int, node>::iterator iter = global_env.env.begin(); iter != global_env.env.end(); iter++) {			
+			v.push_back(symname[iter->first]);
+		}
+		sort(v.begin(), v.end());
+		for (vector<string>::iterator iter = v.begin(); iter != v.end(); iter++) {
+			printf(" %s", (*iter).c_str());
+		}
+		puts("");
+
+		puts("Macros:");
         print_map_keys(macros);
     } 
 
@@ -963,71 +994,71 @@ namespace libparen {
 
     inline void paren::init() {
         srand((unsigned int) time(0));
-        global_env.env["true"] = node(true);
-        global_env.env["false"] = node(false);
-        global_env.env["E"] = node(2.71828182845904523536);
-        global_env.env["PI"] = node(3.14159265358979323846);
+        global_env.env[ToCode("true")] = node(true);
+        global_env.env[ToCode("false")] = node(false);
+        global_env.env[ToCode("E")] = node(2.71828182845904523536);
+        global_env.env[ToCode("PI")] = node(3.14159265358979323846);
                 
-        global_env.env["+"] = builtin(node::PLUS);
-        global_env.env["-"] = builtin(node::MINUS);
-        global_env.env["*"] = builtin(node::MUL);
-        global_env.env["/"] = builtin(node::DIV);
-        global_env.env["^"] = builtin(node::CARET);
-        global_env.env["%"] = builtin(node::PERCENT);
-        global_env.env["sqrt"] = builtin(node::SQRT);
-        global_env.env["inc"] = builtin(node::INC);
-        global_env.env["dec"] = builtin(node::DEC);
-        global_env.env["++"] = builtin(node::PLUSPLUS);
-        global_env.env["--"] = builtin(node::MINUSMINUS);
-        global_env.env["floor"] = builtin(node::FLOOR);
-        global_env.env["ceil"] = builtin(node::CEIL);
-        global_env.env["ln"] = builtin(node::LN);
-        global_env.env["log10"] = builtin(node::LOG10);
-        global_env.env["rand"] = builtin(node::RAND);
-        global_env.env["=="] = builtin(node::EQEQ);
-        global_env.env["!="] = builtin(node::NOTEQ);
-        global_env.env["<"] = builtin(node::LT);
-        global_env.env[">"] = builtin(node::GT);
-        global_env.env["<="] = builtin(node::LTE);
-        global_env.env[">="] = builtin(node::GTE);
-        global_env.env["&&"] = builtin(node::ANDAND);
-        global_env.env["||"] = builtin(node::OROR);
-        global_env.env["!"] = builtin(node::NOT);
-        global_env.env["if"] = builtin(node::IF);
-        global_env.env["when"] = builtin(node::WHEN);
-        global_env.env["for"] = builtin(node::FOR);
-        global_env.env["while"] = builtin(node::WHILE);
-        global_env.env["strlen"] = builtin(node::STRLEN);
-        global_env.env["strcat"] = builtin(node::STRCAT);
-        global_env.env["char-at"] = builtin(node::CHAR_AT);
-        global_env.env["chr"] = builtin(node::CHR);
-        global_env.env["int"] = builtin(node::INT);
-        global_env.env["double"] = builtin(node::DOUBLE);
-        global_env.env["string"] = builtin(node::STRING);
-        global_env.env["read-string"] = builtin(node::READ_STRING);
-        global_env.env["type"] = builtin(node::TYPE);
-        global_env.env["eval"] = builtin(node::EVAL);
-        global_env.env["quote"] = builtin(node::QUOTE);
-        global_env.env["fn"] = builtin(node::FN);
-        global_env.env["list"] = builtin(node::LIST);
-        global_env.env["apply"] = builtin(node::APPLY);
-        global_env.env["fold"] = builtin(node::FOLD);
-        global_env.env["map"] = builtin(node::MAP);
-        global_env.env["filter"] = builtin(node::FILTER);
-        global_env.env["range"] = builtin(node::RANGE);
-        global_env.env["nth"] = builtin(node::NTH);
-        global_env.env["length"] = builtin(node::LENGTH);
-        global_env.env["begin"] = builtin(node::BEGIN);
-        global_env.env["set"] = builtin(node::SET);
-        global_env.env["pr"] = builtin(node::PR);
-        global_env.env["prn"] = builtin(node::PRN);
-        global_env.env["exit"] = builtin(node::EXIT);
-        global_env.env["system"] = builtin(node::SYSTEM);
-        global_env.env["cons"] = builtin(node::CONS);
-        global_env.env["defmacro"] = builtin(node::DEFMACRO);
-		global_env.env["read-line"] = builtin(node::READ_LINE);
-		global_env.env["slurp"] = builtin(node::SLURP);
-		global_env.env["spit"] = builtin(node::SPIT);
+        global_env.env[ToCode("+")] = builtin(node::PLUS);
+        global_env.env[ToCode("-")] = builtin(node::MINUS);
+        global_env.env[ToCode("*")] = builtin(node::MUL);
+        global_env.env[ToCode("/")] = builtin(node::DIV);
+        global_env.env[ToCode("^")] = builtin(node::CARET);
+        global_env.env[ToCode("%")] = builtin(node::PERCENT);
+        global_env.env[ToCode("sqrt")] = builtin(node::SQRT);
+        global_env.env[ToCode("inc")] = builtin(node::INC);
+        global_env.env[ToCode("dec")] = builtin(node::DEC);
+        global_env.env[ToCode("++")] = builtin(node::PLUSPLUS);
+        global_env.env[ToCode("--")] = builtin(node::MINUSMINUS);
+        global_env.env[ToCode("floor")] = builtin(node::FLOOR);
+        global_env.env[ToCode("ceil")] = builtin(node::CEIL);
+        global_env.env[ToCode("ln")] = builtin(node::LN);
+        global_env.env[ToCode("log10")] = builtin(node::LOG10);
+        global_env.env[ToCode("rand")] = builtin(node::RAND);
+        global_env.env[ToCode("==")] = builtin(node::EQEQ);
+        global_env.env[ToCode("!=")] = builtin(node::NOTEQ);
+        global_env.env[ToCode("<")] = builtin(node::LT);
+        global_env.env[ToCode(">")] = builtin(node::GT);
+        global_env.env[ToCode("<=")] = builtin(node::LTE);
+        global_env.env[ToCode(">=")] = builtin(node::GTE);
+        global_env.env[ToCode("&&")] = builtin(node::ANDAND);
+        global_env.env[ToCode("||")] = builtin(node::OROR);
+        global_env.env[ToCode("!")] = builtin(node::NOT);
+        global_env.env[ToCode("if")] = builtin(node::IF);
+        global_env.env[ToCode("when")] = builtin(node::WHEN);
+        global_env.env[ToCode("for")] = builtin(node::FOR);
+        global_env.env[ToCode("while")] = builtin(node::WHILE);
+        global_env.env[ToCode("strlen")] = builtin(node::STRLEN);
+        global_env.env[ToCode("strcat")] = builtin(node::STRCAT);
+        global_env.env[ToCode("char-at")] = builtin(node::CHAR_AT);
+        global_env.env[ToCode("chr")] = builtin(node::CHR);
+        global_env.env[ToCode("int")] = builtin(node::INT);
+        global_env.env[ToCode("double")] = builtin(node::DOUBLE);
+        global_env.env[ToCode("string")] = builtin(node::STRING);
+        global_env.env[ToCode("read-string")] = builtin(node::READ_STRING);
+        global_env.env[ToCode("type")] = builtin(node::TYPE);
+        global_env.env[ToCode("eval")] = builtin(node::EVAL);
+        global_env.env[ToCode("quote")] = builtin(node::QUOTE);
+        global_env.env[ToCode("fn")] = builtin(node::FN);
+        global_env.env[ToCode("list")] = builtin(node::LIST);
+        global_env.env[ToCode("apply")] = builtin(node::APPLY);
+        global_env.env[ToCode("fold")] = builtin(node::FOLD);
+        global_env.env[ToCode("map")] = builtin(node::MAP);
+        global_env.env[ToCode("filter")] = builtin(node::FILTER);
+        global_env.env[ToCode("range")] = builtin(node::RANGE);
+        global_env.env[ToCode("nth")] = builtin(node::NTH);
+        global_env.env[ToCode("length")] = builtin(node::LENGTH);
+        global_env.env[ToCode("begin")] = builtin(node::BEGIN);
+        global_env.env[ToCode("set")] = builtin(node::SET);
+        global_env.env[ToCode("pr")] = builtin(node::PR);
+        global_env.env[ToCode("prn")] = builtin(node::PRN);
+        global_env.env[ToCode("exit")] = builtin(node::EXIT);
+        global_env.env[ToCode("system")] = builtin(node::SYSTEM);
+        global_env.env[ToCode("cons")] = builtin(node::CONS);
+        global_env.env[ToCode("defmacro")] = builtin(node::DEFMACRO);
+		global_env.env[ToCode("read-line")] = builtin(node::READ_LINE);
+		global_env.env[ToCode("slurp")] = builtin(node::SLURP);
+		global_env.env[ToCode("spit")] = builtin(node::SPIT);
 
         eval_string("(defmacro setfn (name ...) (set name (fn ...)))");
 		eval_string("(defmacro defn (...) (setfn ...))");
@@ -1070,12 +1101,12 @@ namespace libparen {
 
     node &paren::get(const char* name) {
         string s(name);
-        return global_env.get(s);
+        return global_env.get(ToCode(s));
     }
 
     void paren::set(const char* name, node value) {
         string s(name);
-        global_env.env[s] = value;
+        global_env.env[ToCode(s)] = value;
     }
 
 	// extracts characters from filename and stores them into str
