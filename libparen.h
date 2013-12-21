@@ -13,13 +13,16 @@
 #include <cmath>
 #include <map>
 #include <ctime>
+#include <memory>
 
-#define PAREN_VERSION "1.5.14"
+#define PAREN_VERSION "1.6"
 
 namespace libparen {
     using namespace std;
 
+	struct node;
 	struct environment;
+	typedef shared_ptr<node> snode;
 
     struct node {
         enum {T_NIL, T_INT, T_DOUBLE, T_BOOL, T_STRING, T_SYMBOL, T_LIST, T_BUILTIN, T_FN} type;
@@ -34,19 +37,19 @@ namespace libparen {
             int v_int;
             double v_double;
             bool v_bool;
-			node *p_node; // if T_SYMBOL, cached address of the data
+			//node *p_node; // if T_SYMBOL, cached address of the data
 			environment *outer_env; // if T_FN
         };
         string v_string;
-        vector<node> v_list;
-		int code; // if T_SYMBOL, code for faster access
+        vector<snode> v_list;
+		int code; // if T_SYMBOL, code for faster access		
 
         node();
         node(int a);
         node(double a);
-        node(bool a);        
+        node(bool a);
         node(const string &a);
-        node(const vector<node> &a);
+        node(const vector<snode> &a);
 
         int to_int(); // convert to int
         double to_double(); // convert to double
@@ -56,13 +59,13 @@ namespace libparen {
     };
 
     struct environment {
-        map<int, node> env;
+        map<int, snode> env;
         environment *outer;
         environment();
         environment(environment *outer);
-        node &get(int code);
-		node &get(node &k);
-		node &set(node &k, node &v);
+        snode get(int code);
+		snode get(snode &k);
+		snode set(snode &k, snode &v);
     };
 
     struct paren {
@@ -70,25 +73,25 @@ namespace libparen {
 
         inline double rand_double();
         vector<string> tokenize(const string &s);
-        vector<node> parse(const string &s);
+        vector<snode> parse(const string &s);
 
         environment global_env; // variables
                 
-        node eval(node &n, environment &env);        
-        node eval_all(vector<node> &lst);
-        node compile(node &n);
-        vector<node> compile_all(vector<node> &lst);
+        snode eval(snode &n, environment &env);        
+        snode eval_all(vector<snode> &lst);
+        snode compile(snode &n);
+        vector<snode> compile_all(vector<snode> &lst);
         void print_logo();
         void prompt();
         void prompt2();
         inline void init();
-        node eval_string(string &s);
-        node eval_string(const char* s);
+        snode eval_string(string &s);
+        snode eval_string(const char* s);
         inline void eval_print(string &s);
         void repl(); // read-eval-print loop
 
-        node &get(const char* name);
-        void set(const char* name, node value);
+        snode get(const char* name);
+        void set(const char* name, snode &value);
     }; // struct paren
 
 	bool slurp(string filename, string &str);
