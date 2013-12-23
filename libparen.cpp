@@ -549,11 +549,16 @@ namespace libparen {
                             return make_snode(log10(eval(n->v_list[1], env)->to_double()));}
                         case node::RAND: { // (rand)
                             return make_snode(rand_double());}
-                        case node::SET: // (set SYMBOL VALUE)
-                            {
-								snode v = make_snode(*eval(n->v_list[2], env));
-								return env.set(n->v_list[1], v);
-                            }
+                        case node::SET: // (set SYMBOL-OR-PLACE VALUE)
+			  {
+			    snode v = make_snode(*eval(n->v_list[2], env));
+			    if (n->v_list[1]->type == node::T_SYMBOL) {
+			      return env.set(n->v_list[1], v);
+			    } else {
+			      *eval(n->v_list[1], env) = *v;
+			      return v;
+			    }
+			  }
                         case node::EQEQ: { // (== X ..) short-circuit                    
                             snode first = eval(n->v_list[1], env);
                             if (first->type == node::T_INT) {
