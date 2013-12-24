@@ -349,7 +349,7 @@ namespace libparen {
         switch (n->type) {
         case node::T_LIST: // function (FUNCTION ARGUMENT ..)
             {
-				if (n->v_list.size() == 0) return nil;
+				if (n->v_list.size() == 0) return n;
                 snode func = compile(n->v_list[0]);                
                 if (func->type == node::T_SYMBOL && func->v_string == "defmacro") { // (defmacro add (a b) (+ a b)) ; define macro
                     vector<snode> v;
@@ -400,10 +400,10 @@ namespace libparen {
             }
         case node::T_LIST: // function (FUNCTION ARGUMENT ..)
             {
-                node &func = *eval(n->v_list[0], env);
+                snode func = eval(n->v_list[0], env);
                 int builtin = -1;
-                if (func.type == node::T_BUILTIN) {
-                    builtin = func.v_int;
+                if (func->type == node::T_BUILTIN) {
+                    builtin = func->v_int;
                     switch(builtin) {
                         case node::PLUS: // (+ X ..)
                             {
@@ -429,16 +429,16 @@ namespace libparen {
                             {
                                 int len = n->v_list.size();
                                 if (len <= 1) return node_0;
-                                node &first = *eval(n->v_list[1], env);
-                                if (first.type == node::T_INT) {
-                                    int sum = first.v_int;
+                                snode first = eval(n->v_list[1], env);
+                                if (first->type == node::T_INT) {
+                                    int sum = first->v_int;
                                     for (vector<snode>::iterator i = n->v_list.begin() + 2; i != n->v_list.end(); i++) {
                                         sum -= eval(*i, env)->to_int();
                                     }
                                     return make_snode(sum);
                                 }
                                 else {
-                                    double sum = first.v_double;
+                                    double sum = first->v_double;
                                     for (vector<snode>::iterator i = n->v_list.begin() + 2; i != n->v_list.end(); i++) {
                                         sum -= eval(*i, env)->to_double();
                                     }
@@ -449,16 +449,16 @@ namespace libparen {
                             {
                                 int len = n->v_list.size();
                                 if (len <= 1) return node_1;
-                                node &first = *eval(n->v_list[1], env);
-                                if (first.type == node::T_INT) {
-                                    int sum = first.v_int;
+                                snode first = eval(n->v_list[1], env);
+                                if (first->type == node::T_INT) {
+                                    int sum = first->v_int;
                                     for (vector<snode>::iterator i = n->v_list.begin() + 2; i != n->v_list.end(); i++) {
                                         sum *= eval(*i, env)->to_int();
                                     }
                                     return make_snode(sum);
                                 }
                                 else {
-                                    double sum = first.v_double;
+                                    double sum = first->v_double;
                                     for (vector<snode>::iterator i = n->v_list.begin() + 2; i != n->v_list.end(); i++) {
                                         sum *= eval(*i, env)->to_double();
                                     }
@@ -469,16 +469,16 @@ namespace libparen {
                             {
                                 int len = n->v_list.size();
                                 if (len <= 1) return node_1;
-                                node &first = *eval(n->v_list[1], env);
-                                if (first.type == node::T_INT) {
-                                    int acc = first.v_int;
+                                snode first = eval(n->v_list[1], env);
+                                if (first->type == node::T_INT) {
+                                    int acc = first->v_int;
                                     for (vector<snode>::iterator i = n->v_list.begin() + 2; i != n->v_list.end(); i++) {
                                         acc /= eval(*i, env)->to_int();
                                     }
                                     return make_snode(acc);
                                 }
                                 else {
-                                    double acc = first.v_double;
+                                    double acc = first->v_double;
                                     for (vector<snode>::iterator i = n->v_list.begin() + 2; i != n->v_list.end(); i++) {
                                         acc /= eval(*i, env)->to_double();
                                     }
@@ -493,24 +493,24 @@ namespace libparen {
                             return make_snode(sqrt(eval(n->v_list[1], env)->to_double()));}
                         case node::INC: { // (inc X)
                                 int len = n->v_list.size();
-                                if (len <= 1) return make_snode(0);
-                                node &first = *eval(n->v_list[1], env);
-                                if (first.type == node::T_INT) {
-                                    return make_snode(first.v_int + 1);
+                                if (len <= 1) return make_snode(0);                                
+								snode first = eval(n->v_list[1], env);
+                                if (first->type == node::T_INT) {
+                                    return make_snode(first->v_int + 1);
                                 }
                                 else {
-                                    return make_snode(first.v_double + 1.0);
+                                    return make_snode(first->v_double + 1.0);
                                 }
                             }
                         case node::DEC: { // (dec X)
                                 int len = n->v_list.size();
-                                if (len <= 1) return make_snode(0);
-                                node &first = *eval(n->v_list[1], env);
-                                if (first.type == node::T_INT) {
-                                    return make_snode(first.v_int - 1);
+                                if (len <= 1) return make_snode(0);                                
+								snode first = eval(n->v_list[1], env);
+                                if (first->type == node::T_INT) {
+                                    return make_snode(first->v_int - 1);
                                 }
                                 else {
-                                    return make_snode(first.v_double - 1.0);
+                                    return make_snode(first->v_double - 1.0);
                                 }
                             }
                         case node::PLUSPLUS: { // (++ X)
@@ -912,18 +912,18 @@ namespace libparen {
 							return make_snode(spit(filename, str));
 						}
                         default: {
-                            cerr << "Not implemented function: [" << func.v_string << "]" << endl;
+                            cerr << "Not implemented function: [" << func->v_string << "]" << endl;
                             return nil;}
                     } // end switch
                 }
                 else {
-                    vector<snode> &f = func.v_list;
-                    if (func.type == node::T_FN) {
+                    vector<snode> &f = func->v_list;
+                    if (func->type == node::T_FN) {
                         // anonymous function application-> lexical scoping
                         // (fn (ARGUMENT ..) BODY ..)
                         vector<snode> &arg_syms = f[1]->v_list;
 
-						environment local_env(func.outer_env);
+						environment local_env(func->outer_env);
                         int alen = arg_syms.size();
                         for (int i=0; i<alen; i++) { // assign arguments
                             //string &k = arg_syms.at(i)->v_string;
@@ -940,7 +940,7 @@ namespace libparen {
                         return ret;
                     }
                     else {
-                        cerr << "Unknown function: [" << func.to_string() << "]" << endl;
+                        cerr << "Unknown function: [" << func->to_string() << "]" << endl;
                         return nil;
                     }
                 }

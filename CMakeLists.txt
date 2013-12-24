@@ -5,7 +5,7 @@ cmake_minimum_required(VERSION 2.8)
 set(CMAKE_BUILD_TYPE Release)
 if(CMAKE_COMPILER_IS_GNUCXX)
   add_definitions(-std=c++0x)
-  set(CMAKE_EXE_LINKER_FLAGS "-s")  # Strip binary
+  set(CMAKE_EXE_LINKER_FLAGS "-s -static")  # Strip binary and static link
 endif()
 
 if(MSVC)
