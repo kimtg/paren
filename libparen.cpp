@@ -344,6 +344,13 @@ namespace libparen {
         } else
             return n;
     }
+		
+	snode paren::quote(snode &n) {
+		vector<snode> r;
+		r.push_back(node_quote);
+		r.push_back(n);
+		return make_snode(node(r));
+	}
 
     snode paren::compile(snode &n) {
         switch (n->type) {
@@ -772,8 +779,8 @@ namespace libparen {
                             expr.push_back(nil); // first argument
                             expr.push_back(nil); // second argument
                             for (unsigned int i = 1; i < lst.size(); i++) {
-                                expr[1] = acc;
-                                expr[2] = lst.at(i);
+                                expr[1] = quote(acc);
+                                expr[2] = quote(lst.at(i));
                                 snode n2 = make_snode(expr);
                                 acc = eval(n2, env);
                             }
@@ -787,7 +794,7 @@ namespace libparen {
                             expr.push_back(f);
                             expr.push_back(nil);
                             for (unsigned int i = 0; i < lst.size(); i++) {
-                                expr[1] = lst.at(i);
+                                expr[1] = quote(lst.at(i));
                                 snode n2 = make_snode(expr);
                                 acc.push_back(eval(n2, env));
                             }                    
@@ -802,7 +809,7 @@ namespace libparen {
                             expr.push_back(nil);
                             for (unsigned int i = 0; i < lst.size(); i++) {
                                 snode item = lst.at(i);
-                                expr[1] = item;
+                                expr[1] = quote(item);
                                 snode n2 = make_snode(expr);
                                 snode ret = eval(n2, env);
                                 if (ret->v_bool) acc.push_back(item);
@@ -1073,6 +1080,7 @@ namespace libparen {
 		global_env.env[ToCode("read-line")] = builtin(node::READ_LINE);
 		global_env.env[ToCode("slurp")] = builtin(node::SLURP);
 		global_env.env[ToCode("spit")] = builtin(node::SPIT);
+		node_quote = global_env.env[ToCode("quote")];
 
         eval_string("(defmacro setfn (name ...) (set name (fn ...)))");
 		eval_string("(defmacro defn (...) (setfn ...))");

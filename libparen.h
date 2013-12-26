@@ -15,7 +15,7 @@
 #include <ctime>
 #include <memory>
 
-#define PAREN_VERSION "1.6.2"
+#define PAREN_VERSION "1.6.3"
 
 namespace libparen {
     using namespace std;
@@ -92,6 +92,8 @@ namespace libparen {
 
         snode get(const char* name);
         void set(const char* name, snode &value);
+		snode quote(snode &n);
+		snode node_quote;
     }; // struct paren
 
 	bool slurp(string filename, string &str);
