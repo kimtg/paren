@@ -845,10 +845,10 @@ namespace libparen {
                         }
                         case node::NTH: { // (nth INDEX LIST)
                             int i = eval(n->v_list.at(1), env)->to_int();
-                            vector<snode> &lst = eval(n->v_list.at(2), env)->v_list;
+                            vector<snode> lst = eval(n->v_list.at(2), env)->v_list;
                             return lst.at(i);}
                         case node::LENGTH: { // (length LIST)                    
-                            const vector<snode> &lst = eval(n->v_list.at(1), env)->v_list;
+                            const vector<snode> lst = eval(n->v_list.at(1), env)->v_list;
                             return make_snode((int) lst.size());}
                         case node::BEGIN: { // (begin X ..)                    
                             int last = n->v_list.size() - 1;
