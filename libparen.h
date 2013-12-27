@@ -15,7 +15,7 @@
 #include <ctime>
 #include <memory>
 
-#define PAREN_VERSION "1.6.4"
+#define PAREN_VERSION "1.6.5"
 
 namespace libparen {
     using namespace std;

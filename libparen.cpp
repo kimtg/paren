@@ -762,53 +762,53 @@ namespace libparen {
                         case node::APPLY: { // (apply FUNC LIST)
                             vector<snode> expr;
                             snode f = eval(n->v_list[1], env);
-                            expr.push_back(f);
-                            vector<snode> lst = eval(n->v_list[2], env)->v_list;
-                            for (unsigned int i = 0; i < lst.size(); i++) {
-                                expr.push_back(lst.at(i));
+                            expr.push_back(f);                            
+							snode lst = eval(n->v_list[2], env);
+                            for (unsigned int i = 0; i < lst->v_list.size(); i++) {
+                                expr.push_back(lst->v_list.at(i));
                             }
                             snode n2 = make_snode(expr);
                             return eval(n2, env);
                         }
                         case node::FOLD: { // (fold FUNC LIST)
-                            snode f = eval(n->v_list.at(1), env);
-                            vector<snode> lst = eval(n->v_list.at(2), env)->v_list;
-                            snode acc = eval(lst.at(0), env);
+                            snode f = eval(n->v_list.at(1), env);                            
+							snode lst = eval(n->v_list.at(2), env);
+                            snode acc = eval(lst->v_list.at(0), env);
                             vector<snode> expr; // (FUNC ITEM)
                             expr.push_back(f);
                             expr.push_back(nil); // first argument
                             expr.push_back(nil); // second argument
-                            for (unsigned int i = 1; i < lst.size(); i++) {
+                            for (unsigned int i = 1; i < lst->v_list.size(); i++) {
                                 expr[1] = quote(acc);
-                                expr[2] = quote(lst.at(i));
+                                expr[2] = quote(lst->v_list.at(i));
                                 snode n2 = make_snode(expr);
                                 acc = eval(n2, env);
                             }
                             return acc;
                         }
                         case node::MAP: { // (map FUNC LIST)
-                            snode f = eval(n->v_list.at(1), env);
-                            vector<snode> lst = eval(n->v_list.at(2), env)->v_list;
+                            snode f = eval(n->v_list.at(1), env);                            
+							snode lst = eval(n->v_list.at(2), env);
                             vector<snode> acc;
                             vector<snode> expr; // (FUNC ITEM)
                             expr.push_back(f);
                             expr.push_back(nil);
-                            for (unsigned int i = 0; i < lst.size(); i++) {
-                                expr[1] = quote(lst.at(i));
+                            for (unsigned int i = 0; i < lst->v_list.size(); i++) {
+                                expr[1] = quote(lst->v_list.at(i));
                                 snode n2 = make_snode(expr);
                                 acc.push_back(eval(n2, env));
                             }                    
                             return make_snode(acc);
                         }
                         case node::FILTER: { // (filter FUNC LIST)
-                            snode f = eval(n->v_list.at(1), env);
-                            vector<snode> lst = eval(n->v_list.at(2), env)->v_list;
+                            snode f = eval(n->v_list.at(1), env);                            
+							snode lst = eval(n->v_list.at(2), env);
                             vector<snode> acc;
                             vector<snode> expr; // (FUNC ITEM)
                             expr.push_back(f);
                             expr.push_back(nil);
-                            for (unsigned int i = 0; i < lst.size(); i++) {
-                                snode item = lst.at(i);
+                            for (unsigned int i = 0; i < lst->v_list.size(); i++) {
+                                snode item = lst->v_list.at(i);
                                 expr[1] = quote(item);
                                 snode n2 = make_snode(expr);
                                 snode ret = eval(n2, env);
@@ -845,11 +845,9 @@ namespace libparen {
                         }
                         case node::NTH: { // (nth INDEX LIST)
                             int i = eval(n->v_list.at(1), env)->to_int();
-                            vector<snode> lst = eval(n->v_list.at(2), env)->v_list;
-                            return lst.at(i);}
-                        case node::LENGTH: { // (length LIST)                    
-                            const vector<snode> lst = eval(n->v_list.at(1), env)->v_list;
-                            return make_snode((int) lst.size());}
+                            return eval(n->v_list.at(2), env)->v_list.at(i);}
+                        case node::LENGTH: { // (length LIST)
+                            return make_snode((int) eval(n->v_list.at(1), env)->v_list.size());}
                         case node::BEGIN: { // (begin X ..)                    
                             int last = n->v_list.size() - 1;
                             if (last <= 0) return nil;
@@ -889,10 +887,10 @@ namespace libparen {
                             return make_snode(system(cmd.c_str()));}
                         case node::CONS: { // (cons x lst): Returns a new list where x is the first element and lst is the rest.
                             snode x = eval(n->v_list[1], env);
-                            vector<snode> lst = eval(n->v_list[2], env)->v_list;
+                            snode lst = eval(n->v_list[2], env);
                             vector<snode> r;
                             r.push_back(x);
-                            for (vector<snode>::iterator i = lst.begin(); i != lst.end(); i++) {
+                            for (vector<snode>::iterator i = lst->v_list.begin(); i != lst->v_list.end(); i++) {
                                 r.push_back(*i);
                             }
                             return make_snode(r);
