@@ -15,7 +15,7 @@
 #include <ctime>
 #include <memory>
 
-#define PAREN_VERSION "1.6.5"
+#define PAREN_VERSION "1.6.6"
 
 namespace libparen {
     using namespace std;
@@ -34,7 +34,7 @@ namespace libparen {
             EVAL, QUOTE, FN, LIST, APPLY, FOLD, MAP, FILTER, RANGE, NTH, LENGTH, BEGIN,
             PR, PRN, EXIT, SYSTEM, CONS, DEFMACRO, READ_LINE, SLURP, SPIT};
         union {
-            int v_int;
+            int v_int, code; // if T_SYMBOL, code for faster access			
             double v_double;
             bool v_bool;
 			//node *p_node; // if T_SYMBOL, cached address of the data
@@ -42,7 +42,6 @@ namespace libparen {
         };
         string v_string;
         vector<snode> v_list;
-		int code; // if T_SYMBOL, code for faster access		
 
         node();
         node(int a);
