@@ -1,6 +1,6 @@
 # Paren: The Paren Programming Language #
 
-(C) 2013 Kim, Taegyoon
+(C) 2013-2014 Kim, Taegyoon
 
 Paren is a dialect of Lisp. It is designed to be an embedded language.
 
@@ -16,13 +16,7 @@ OPTIONS:
 ## Reference ##
 ```
 Predefined Symbols:
- ! != % && * + ++ - -- /
- < <= == > >= E PI ^ apply begin
- ceil char-at chr cons dec defmacro double eval exit false
- filter floor fn fold for if inc int length list
- ln log10 map nth pr prn quote rand range read-line
- read-string set slurp spit sqrt strcat string strlen system true
- type when while ||
+ ! != % && * + ++ - -- / < <= == > >= E PI ^ apply begin ceil char-at chr cons dec defmacro double eval exit false filter floor fn fold for if inc int join length list ln log10 map nth pr prn quote rand range read-line read-string set slurp spit sqrt strcat string strlen system thread true type when while ||
 Macros:
  defn setfn
 ```
@@ -106,6 +100,12 @@ true : bool
 ```
 > (defmacro infix (a op ...) (op a ...)) (infix 3 + 4 5)
 12 : int
+```
+
+### Thread ###
+```
+> (set t1 (thread (for i 1 10 1 (pr "" i)))) (set t2 (thread (for j 11 20 1 (pr "" j)))) (join t1) (join t2)
+ 1 2 3 4 5 6 11 12 13 14 15 16 17 18 7 8 9 10 19 20
 ```
 
 ### System Command (Shell) ###

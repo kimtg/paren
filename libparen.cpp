@@ -1,4 +1,4 @@
-// (C) 2013 Kim, Taegyoon
+// (C) 2013-2014 Kim, Taegyoon
 // Paren language core
 
 #include "libparen.h"
@@ -15,14 +15,15 @@ namespace libparen {
 		return make_shared<node>(n);
 	}
 
-    node::node(): type(T_NIL) {}
-    node::node(int a): type(T_INT), v_int(a) {}
-    node::node(double a): type(T_DOUBLE), v_double(a) {}
-    node::node(bool a): type(T_BOOL), v_bool(a) {}    
-    node::node(const string &a): type(T_STRING), v_string(a) {}
-    node::node(const vector<snode> &a): type(T_LIST), v_list(a) {}
+	node::node() : type(T_NIL) {}
+	node::node(int a) : type(T_INT), v_int(a) {}
+	node::node(double a) : type(T_DOUBLE), v_double(a) {}
+	node::node(bool a) : type(T_BOOL), v_bool(a) {}
+	node::node(const string &a) : type(T_STRING), v_string(a) {}
+	node::node(const vector<snode> &a) : type(T_LIST), v_list(a) {}	
+
 	snode node_true(make_snode(node(true)));
-	snode node_false(make_snode(node(false)));    
+	snode node_false(make_snode(node(false)));
 	snode node_0(make_snode(node(0)));
 	snode node_1(make_snode(node(1)));
 	snode nil(make_snode(node()));	
@@ -86,6 +87,7 @@ namespace libparen {
                 ret += ')';
                 break;
             }
+		default:;
         }
 		return ret;
     }
@@ -109,6 +111,7 @@ namespace libparen {
             return "builtin";
         case T_FN:
             return "fn";
+		case T_THREAD: return "thread";
         default:
             return "invalid type";
         }
@@ -390,6 +393,7 @@ namespace libparen {
         case node::T_STRING:
         case node::T_BUILTIN:
         case node::T_FN:
+		case node::T_THREAD:
             {
                 return n;
             }
@@ -916,6 +920,25 @@ namespace libparen {
 							string str = eval(n->v_list[2], env)->v_string;
 							return make_snode(spit(filename, str));
 						}
+						case node::THREAD: { // (thread EXPR ..): Creates new thread and starts it.
+							node n2;
+							n2.type = node::T_THREAD;
+							// You can not use shared_ptr for thread. It is deleted early.
+							n2.p_thread = new thread([&]() {
+								vector<snode> exprs(n->v_list.begin() + 1, n->v_list.end()); // to prevent early deletion and keep expressions in memory.
+								for_each(exprs.begin(), exprs.end(), [&](snode &sn) {eval(sn, env); });
+							});
+							return make_snode(n2);
+						}
+						case node::JOIN: { // (join THREAD): wait for THREAD to end
+							pthread pt = n->v_list[1]->p_thread;
+							if (pt != nullptr) {
+								pt->join();
+								delete pt;
+								pt = nullptr;
+							}
+							return nil;
+						}
                         default: {
                             cerr << "Not implemented function: [" << func->v_string << "]" << endl;
                             return nil;}
@@ -1078,6 +1101,8 @@ namespace libparen {
 		global_env.env[ToCode("read-line")] = builtin(node::READ_LINE);
 		global_env.env[ToCode("slurp")] = builtin(node::SLURP);
 		global_env.env[ToCode("spit")] = builtin(node::SPIT);
+		global_env.env[ToCode("thread")] = builtin(node::THREAD);
+		global_env.env[ToCode("join")] = builtin(node::JOIN);
 		node_quote = global_env.env[ToCode("quote")];
 
         eval_string("(defmacro setfn (name ...) (set name (fn ...)))");

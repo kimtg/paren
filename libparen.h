@@ -1,4 +1,4 @@
-// (C) 2013 Kim, Taegyoon
+// (C) 2013-2014 Kim, Taegyoon
 // Paren language core
 
 #pragma once
@@ -14,8 +14,9 @@
 #include <map>
 #include <ctime>
 #include <memory>
+#include <thread>
 
-#define PAREN_VERSION "1.6.6"
+#define PAREN_VERSION "1.7"
 
 namespace libparen {
     using namespace std;
@@ -23,16 +24,18 @@ namespace libparen {
 	struct node;
 	struct environment;
 	typedef shared_ptr<node> snode;
+	typedef shared_ptr<thread> sthread;
+	typedef thread *pthread;
 
     struct node {
-        enum {T_NIL, T_INT, T_DOUBLE, T_BOOL, T_STRING, T_SYMBOL, T_LIST, T_BUILTIN, T_FN} type;
+        enum {T_NIL, T_INT, T_DOUBLE, T_BOOL, T_STRING, T_SYMBOL, T_LIST, T_BUILTIN, T_FN, T_THREAD} type;
         enum builtin {PLUS, MINUS, MUL, DIV, CARET, PERCENT, SQRT, INC, DEC, PLUSPLUS, MINUSMINUS, FLOOR, CEIL, LN, LOG10, RAND,
             EQEQ, NOTEQ, LT, GT, LTE, GTE, ANDAND, OROR, NOT,
             IF, WHEN, FOR, WHILE,
             STRLEN, STRCAT, CHAR_AT, CHR,
             INT, DOUBLE, STRING, READ_STRING, TYPE, SET,
             EVAL, QUOTE, FN, LIST, APPLY, FOLD, MAP, FILTER, RANGE, NTH, LENGTH, BEGIN,
-            PR, PRN, EXIT, SYSTEM, CONS, DEFMACRO, READ_LINE, SLURP, SPIT};
+            PR, PRN, EXIT, SYSTEM, CONS, DEFMACRO, READ_LINE, SLURP, SPIT, THREAD, JOIN};
         union {
             int v_int, code; // if T_SYMBOL, code for faster access			
             double v_double;
@@ -42,6 +45,8 @@ namespace libparen {
         };
         string v_string;
         vector<snode> v_list;
+		//sthread s_thread;
+		pthread p_thread;
 
         node();
         node(int a);
