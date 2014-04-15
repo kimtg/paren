@@ -931,7 +931,7 @@ namespace libparen {
 							return make_snode(n2);
 						}
 						case node::JOIN: { // (join THREAD): wait for THREAD to end
-							pthread pt = n->v_list[1]->p_thread;
+							pthread pt = eval(n->v_list[1], env)->p_thread;
 							if (pt != nullptr) {
 								pt->join();
 								delete pt;
