@@ -926,7 +926,7 @@ namespace libparen {
 							// You can not use shared_ptr for thread. It is deleted early.
 							n2.p_thread = new thread([&]() {
 								vector<snode> exprs(n->v_list.begin() + 1, n->v_list.end()); // to prevent early deletion and keep expressions in memory.
-								for_each(exprs.begin(), exprs.end(), [&](snode &sn) {eval(sn, env); });
+								for (auto &sn : exprs) { eval(sn, env); }
 							});
 							return make_snode(n2);
 						}
