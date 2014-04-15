@@ -16,7 +16,7 @@
 #include <memory>
 #include <thread>
 
-#define PAREN_VERSION "1.7"
+#define PAREN_VERSION "1.7.1"
 
 namespace libparen {
     using namespace std;
@@ -46,7 +46,7 @@ namespace libparen {
         string v_string;
         vector<snode> v_list;
 		//sthread s_thread;
-		pthread p_thread;
+		pthread p_thread = nullptr;
 
         node();
         node(int a);
