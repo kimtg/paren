@@ -110,8 +110,8 @@ true : bool
 
 ### System Command (Shell) ###
 ```
-(system "notepad" "a.txt") ; compatible with Parenj
-(system "notepad a.txt") ; same as above; not compatible with Parenj
+(system "notepad" "a.txt") ; compatible with ParenJ
+(system "notepad a.txt") ; same as above; not compatible with ParenJ
 ```
 
 ### Embedding ###
@@ -192,7 +192,7 @@ Hello
 ```
 => 906609
 
-[More solutions of Project Euler in Paren](https://bitbucket.org/ktg/euler-paren) (Some of them are for [Parenj](https://bitbucket.org/ktg/parenj).)
+[More solutions of Project Euler in Paren](https://bitbucket.org/ktg/euler-paren) (Some of them are for [ParenJ](https://bitbucket.org/ktg/parenj).)
 
 ### [99 Bottles of Beer](http://en.wikipedia.org/wiki/99_Bottles_of_Beer) ###
 ```
@@ -203,13 +203,13 @@ Hello
 
 ## Alternative Implementations ##
 * [Paren](https://bitbucket.org/ktg/paren) (Paren running natively)
-* [Parenj](https://bitbucket.org/ktg/parenj) (Paren running on the Java Virtual Machine)
-* [Parenjs](https://bitbucket.org/ktg/parenjs) (Paren compiler targeting JavaScript)
+* [ParenJ](https://bitbucket.org/ktg/parenj) (Paren running on the Java Virtual Machine)
+* [ParenJS](https://bitbucket.org/ktg/parenjs) (Paren compiler targeting JavaScript)
 * [Paren#](https://bitbucket.org/ktg/parensharp) (Paren running on the .Net Framework)
 
 ## License ##
 
-   Copyright 2013 Kim, Taegyoon
+   Copyright 2013-2014 Kim, Taegyoon
 
    Licensed under the Apache License, Version 2.0 (the "License");
    you may not use this file except in compliance with the License.
