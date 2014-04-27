@@ -386,17 +386,6 @@ namespace libparen {
 
     snode paren::eval(snode &n, environment &env) {
         switch (n->type) {
-        case node::T_NIL:
-        case node::T_INT:
-        case node::T_DOUBLE:
-        case node::T_BOOL:
-        case node::T_STRING:
-        case node::T_BUILTIN:
-        case node::T_FN:
-		case node::T_THREAD:
-            {
-                return n;
-            }
         case node::T_SYMBOL:
             {
 				snode n2 = env.get(n);
@@ -975,8 +964,7 @@ namespace libparen {
                 }
             }
         default:
-            cerr << "Unknown type" << endl;
-            return nil;
+			return n;
         }
     }
 
