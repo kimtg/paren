@@ -16,7 +16,7 @@
 #include <memory>
 #include <thread>
 
-#define PAREN_VERSION "1.7.3"
+#define PAREN_VERSION "1.7.4"
 
 namespace libparen {
     using namespace std;
@@ -94,8 +94,9 @@ namespace libparen {
         inline void eval_print(string &s);
         void repl(); // read-eval-print loop
 
-        snode get(const char* name);
-        void set(const char* name, snode &value);
+        snode get(const char *name);
+		void set(const char *name, node value);
+
 		snode quote(snode &n);
 		snode node_quote;
     }; // struct paren

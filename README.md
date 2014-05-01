@@ -123,11 +123,11 @@ using namespace libparen;
 
 int main() {
 	paren p;    
-    cout << p.eval_string("(+ 1 2)").v_int << endl; // evaluate code and get return value
-    p.eval_string("(set a 1)"); // evaluate code
-    cout << p.get("a").v_int << endl; // get variable
-    p.set("a", node(string("Hello"))); // set variable
-    cout << p.get("a").v_string << endl; // get variable
+	cout << p.eval_string("(+ 1 2)")->v_int << endl; // evaluate code and get return value
+	p.eval_string("(set a 1)"); // evaluate code
+	cout << p.get("a")->v_int << endl; // get variable
+	p.set("a", string("Hello")); // set variable
+	cout << p.get("a")->v_string << endl; // get variable
 }
 ```
 =>

@@ -1138,10 +1138,10 @@ namespace libparen {
         return global_env.get(ToCode(s));
     }
 
-    void paren::set(const char* name, snode &value) {
-        string s(name);
-        global_env.env[ToCode(s)] = value;
-    }
+	void paren::set(const char* name, node value) {
+		string s(name);
+		global_env.env[ToCode(s)] = make_snode(value);
+	}
 
 	// extracts characters from filename and stores them into str
 	bool slurp(string filename, string &str) {        
