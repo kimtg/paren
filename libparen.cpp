@@ -387,17 +387,17 @@ namespace libparen {
     snode paren::eval(snode &n, environment &env) {
         switch (n->type) {
         case node::T_SYMBOL:
-            {
-				snode n2 = env.get(n);
-                if (n2->type != node::T_NIL) {
-                    return n2;
-				}
-                else {
-                    cerr << "Unknown variable: " << n->v_string << endl;
-                    return nil;
-                }
-                
-            }
+			{
+				//snode n2 = env.get(n);
+				//if (n2->type != node::T_NIL) {
+				//	return n2;
+				//}
+				//else {
+				//	cerr << "Unknown variable: " << n->v_string << endl;
+				//	return nil;
+				//}
+				return env.get(n);
+			}
         case node::T_LIST: // function (FUNCTION ARGUMENT ..)
             {
                 snode func = eval(n->v_list[0], env);
