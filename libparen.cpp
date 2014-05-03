@@ -1150,13 +1150,12 @@ namespace libparen {
 			fseek(file, 0, SEEK_END);
 			long size = ftell(file);
 			fseek(file, 0, SEEK_SET);
-			char *buf = (char *) malloc((size + 1) * sizeof(char)); // size + null
-			buf[size] = 0;
+			char *buf = new char[size];
 			fread(buf, sizeof(char), size, file);
 			fclose(file);
 
 			str = string(buf, size);
-			free(buf);
+			delete[] buf;
 			return true;
 		}
 		else {
