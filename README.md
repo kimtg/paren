@@ -146,6 +146,9 @@ Hello
   (prn "Take one down and pass it around," (dec i) "bottle of beer on the wall."))
 ```
 
+## Memory Management ##
+Paren uses [Reference Counting](http://en.wikipedia.org/wiki/Reference_counting). The main advantage of reference counting over tracing garbage collection is that objects are reclaimed as soon as they can no longer be referenced, and in an incremental fashion, without long pauses for collection cycles and with clearly defined lifetime of every object. In real-time applications or systems with limited memory, this is important to maintain responsiveness.
+
 ## Alternative Implementations ##
 * [Paren](https://bitbucket.org/ktg/paren) (Paren running natively)
 * [ParenJ](https://bitbucket.org/ktg/parenj) (Paren running on the Java Virtual Machine)
