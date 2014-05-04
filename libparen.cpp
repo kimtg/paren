@@ -715,7 +715,7 @@ namespace libparen {
                             return make_snode((int) eval(n->v_list[1], env)->v_string.size());}
                         case node::STRCAT: { // (strcat X ..)
                             int len = n->v_list.size();
-                            if (len <= 1) return make_snode("");
+                            if (len <= 1) return make_snode(string());
                             snode first = eval(n->v_list[1], env);
                             string acc = first->to_string();
                             for (vector<snode>::iterator i = n->v_list.begin() + 2; i != n->v_list.end(); i++) {
