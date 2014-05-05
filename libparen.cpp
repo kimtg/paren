@@ -560,6 +560,11 @@ namespace libparen {
 									return var;
 								}
 							}
+						case node::DEF: // (def SYMBOL VALUE) ; set in the current environment
+						{
+							snode value = make_snode(*eval(n->v_list[2], env));
+							return env.set(n->v_list[1], value);
+						}
                         case node::EQEQ: { // (== X ..) short-circuit                    
                             snode first = eval(n->v_list[1], env);
                             if (first->type == node::T_INT) {
@@ -1087,10 +1092,11 @@ namespace libparen {
 		global_env.env[ToCode("spit")] = builtin(node::SPIT);
 		global_env.env[ToCode("thread")] = builtin(node::THREAD);
 		global_env.env[ToCode("join")] = builtin(node::JOIN);
+		global_env.env[ToCode("def")] = builtin(node::DEF);
 		node_quote = global_env.env[ToCode("quote")];
 
-        eval_string("(defmacro setfn (name ...) (set name (fn ...)))");
-		eval_string("(defmacro defn (...) (setfn ...))");
+        eval_string("(defmacro setfn (name ...) (set name (fn ...)))");		
+		eval_string("(defmacro defn (name ...) (def name (fn ...)))");
     }
 
     snode paren::eval_string(string &s) {

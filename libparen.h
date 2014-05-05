@@ -16,7 +16,7 @@
 #include <memory>
 #include <thread>
 
-#define PAREN_VERSION "1.7.8"
+#define PAREN_VERSION "1.8"
 
 namespace libparen {
     using namespace std;
@@ -35,7 +35,7 @@ namespace libparen {
             STRLEN, STRCAT, CHAR_AT, CHR,
             INT, DOUBLE, STRING, READ_STRING, TYPE, SET,
             EVAL, QUOTE, FN, LIST, APPLY, FOLD, MAP, FILTER, RANGE, NTH, LENGTH, BEGIN,
-            PR, PRN, EXIT, SYSTEM, CONS, DEFMACRO, READ_LINE, SLURP, SPIT, THREAD, JOIN};
+            PR, PRN, EXIT, SYSTEM, CONS, DEFMACRO, READ_LINE, SLURP, SPIT, THREAD, JOIN, DEF};
         union {
             int v_int, code; // if T_SYMBOL, code for faster access			
             double v_double;
