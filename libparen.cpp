@@ -936,31 +936,25 @@ namespace libparen {
                 }
                 else {
                     vector<snode> &f = func->v_list;
-                    if (func->type == node::T_FN) {
-                        // anonymous function application-> lexical scoping
-                        // (fn (ARGUMENT ..) BODY ..)
-                        vector<snode> &arg_syms = f[1]->v_list;
+                    // anonymous function application-> lexical scoping
+                    // (fn (ARGUMENT ..) BODY ..)
+                    vector<snode> &arg_syms = f[1]->v_list;
 
-						environment local_env(func->outer_env);
-                        int alen = arg_syms.size();
-                        for (int i=0; i<alen; i++) { // assign arguments
-                            //string &k = arg_syms.at(i)->v_string;
-							//local_env.env[k] = eval(n->v_list.at(i+1), env);
-							snode &k = arg_syms[i];
-							local_env.env[k->code] = eval(n->v_list.at(i+1), env);
-                        }
+					environment local_env(func->outer_env);
+                    int alen = arg_syms.size();
+                    for (int i=0; i<alen; i++) { // assign arguments
+                        //string &k = arg_syms.at(i)->v_string;
+						//local_env.env[k] = eval(n->v_list.at(i+1), env);
+						snode &k = arg_syms[i];
+						local_env.env[k->code] = eval(n->v_list.at(i+1), env);
+                    }
 
-                        int flen = f.size();
-                        for (int i=2; i<flen-1; i++) { // body
-                            eval(f.at(i), local_env);
-                        }
-                        snode ret = eval(f.at(flen-1), local_env);
-                        return ret;
+                    int flen = f.size();
+                    for (int i=2; i<flen-1; i++) { // body
+                        eval(f.at(i), local_env);
                     }
-                    else {
-                        cerr << "Unknown function: [" << func->to_string() << "]" << endl;
-                        return nil;
-                    }
+                    snode ret = eval(f.at(flen-1), local_env);
+                    return ret;
                 }
             }
         default:
