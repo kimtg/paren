@@ -16,7 +16,7 @@ OPTIONS:
 ## Reference ##
 ```
 Predefined Symbols:
- ! != % && * + ++ - -- / < <= == > >= E PI ^ apply begin ceil char-at chr cons dec defmacro double eval exit false filter floor fn fold for if inc int join length list ln log10 map nth pr prn quote rand range read-line read-string set slurp spit sqrt strcat string strlen system thread true type when while ||
+ ! != % && * + ++ - -- / < <= == > >= E PI ^ apply begin ceil char-at chr cons dec def defmacro double eval exit false filter floor fn fold for if inc int join length list ln log10 map nth pr prn quote rand range read-line read-string set slurp spit sqrt strcat string strlen system thread true type when while ||
 Macros:
  defn setfn
 ```
