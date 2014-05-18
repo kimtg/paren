@@ -137,7 +137,13 @@ int main() {
 Hello
 ```
 
-[Project Euler solutions in Paren](https://bitbucket.org/ktg/euler-paren) (Some of them are for [ParenJ](https://bitbucket.org/ktg/parenj).)
+### More Examples ###
+
+* [Project Euler solutions in Paren](https://bitbucket.org/ktg/euler-paren) (Some of them are for [ParenJ](https://bitbucket.org/ktg/parenj).)
+
+* Paren [Examples](https://bitbucket.org/ktg/paren/wiki/Examples/)
+
+* [Learn Paren in Y minutes](https://bitbucket.org/ktg/paren/wiki/Learn_Paren_in_Y_minutes/)
 
 ### [99 Bottles of Beer](http://en.wikipedia.org/wiki/99_Bottles_of_Beer) ###
 ```
