@@ -16,7 +16,7 @@
 #include <memory>
 #include <thread>
 
-#define PAREN_VERSION "1.8"
+#define PAREN_VERSION "1.8.1"
 
 namespace libparen {
     using namespace std;
@@ -42,11 +42,11 @@ namespace libparen {
             bool v_bool;
 			//node *p_node; // if T_SYMBOL, cached address of the data
 			environment *outer_env; // if T_FN
+			pthread p_thread = nullptr;
         };
         string v_string;
         vector<snode> v_list;
 		//sthread s_thread;
-		pthread p_thread = nullptr;
 
         node();
         node(int a);
