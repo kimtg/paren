@@ -16,14 +16,20 @@ OPTIONS:
 ## Reference ##
 ```
 Predefined Symbols:
- ! != % && * + ++ - -- / < <= == > >= E PI ^ apply begin ceil char-at chr cons dec def defmacro double eval exit false filter floor fn fold for if inc int join length list ln log10 map nth pr prn quote rand range read-line read-string set slurp spit sqrt strcat string strlen system thread true type when while ||
+ ! != #f #t % && * + ++ - -- / < <= = == > >= E PI ^ and apply begin ceil
+  ceiling char-at chr cons dec def define display double eval exit false filter floor fn
+ fold if inc int join lambda length list ln log10 map modulo newline not nth or
+pr prn push-back! quote rand range read-line read-string set set! slurp spit
+ sqrt strcat string string-append string-length string-ref strlen system thread true
+ type while ||
 Macros:
- defn setfn
+ block defn for setfn when
 ```
 
 ## Files ##
 * libparen.h libparen.cpp: Paren language library
 * paren.cpp: Paren REPL executable
+* library.paren: The standard library
 
 ## Examples ##
 ### Hello, World! ###
@@ -119,16 +125,15 @@ Compile libparen.cpp
 ```
 #include "libparen.h"
 
-using namespace libparen;
-
 int main() {
-	paren p;    
-	cout << p.eval_string("(+ 1 2)")->v_int << endl; // evaluate code and get return value
-	p.eval_string("(set a 1)"); // evaluate code
-	cout << p.get("a")->v_int << endl; // get variable
-	p.set("a", string("Hello")); // set variable
-	cout << p.get("a")->v_string << endl; // get variable
+    libparen::init();
+    cout << libparen::eval_string("(+ 1 2)")->v_int << endl; // evaluate code and get return value
+    libparen::eval_string("(set a 1)"); // evaluate code
+    cout << libparen::get("a")->v_int << endl; // get variable
+    libparen::set("a", string("Hello")); // set variable
+    cout << libparen::get("a")->v_string << endl; // get variable
 }
+
 ```
 =>
 ```

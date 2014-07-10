@@ -16,36 +16,33 @@
 #include <memory>
 #include <thread>
 
-#define PAREN_VERSION "1.8.1"
+#define PAREN_VERSION "1.9"
 
 namespace libparen {
     using namespace std;
 
 	struct node;
 	struct environment;
+	struct paren;
 	typedef shared_ptr<node> snode;
 	typedef shared_ptr<thread> sthread;
+	typedef shared_ptr<environment> senvironment;
 	typedef thread *pthread;
+	typedef snode(*builtin)(vector<snode> &args, senvironment &env);
 
     struct node {
-        enum {T_NIL, T_INT, T_DOUBLE, T_BOOL, T_STRING, T_SYMBOL, T_LIST, T_BUILTIN, T_FN, T_THREAD} type;
-        enum builtin {PLUS, MINUS, MUL, DIV, CARET, PERCENT, SQRT, INC, DEC, PLUSPLUS, MINUSMINUS, FLOOR, CEIL, LN, LOG10, RAND,
-            EQEQ, NOTEQ, LT, GT, LTE, GTE, ANDAND, OROR, NOT,
-            IF, WHEN, FOR, WHILE,
-            STRLEN, STRCAT, CHAR_AT, CHR,
-            INT, DOUBLE, STRING, READ_STRING, TYPE, SET,
-            EVAL, QUOTE, FN, LIST, APPLY, FOLD, MAP, FILTER, RANGE, NTH, LENGTH, BEGIN,
-            PR, PRN, EXIT, SYSTEM, CONS, DEFMACRO, READ_LINE, SLURP, SPIT, THREAD, JOIN, DEF};
+        enum {T_NIL, T_INT, T_DOUBLE, T_BOOL, T_STRING, T_SYMBOL, T_LIST, T_SPECIAL, T_BUILTIN, T_FN, T_THREAD} type;
         union {
             int v_int, code; // if T_SYMBOL, code for faster access			
             double v_double;
             bool v_bool;
-			//node *p_node; // if T_SYMBOL, cached address of the data
-			environment *outer_env; // if T_FN
+			//node *p_node; // if T_SYMBOL, cached address of the data			
 			pthread p_thread = nullptr;
+			builtin v_builtin;
         };
         string v_string;
         vector<snode> v_list;
+		senvironment outer_env; // if T_FN
 		//sthread s_thread;
 
         node();
@@ -54,6 +51,7 @@ namespace libparen {
         node(bool a);
         node(const string &a);
         node(const vector<snode> &a);
+		node(builtin a);		
 
         int to_int(); // convert to int
         double to_double(); // convert to double
@@ -64,44 +62,40 @@ namespace libparen {
 
     struct environment {
         map<int, snode> env;
-        environment *outer;
+		senvironment outer;
         environment();
-        environment(environment *outer);
+		environment(senvironment outer);
         snode get(int code);
 		snode get(snode &k);
 		snode set(snode &k, snode &v);
     };
 
-    struct paren {
-        paren();
-
-        inline double rand_double();
-        vector<string> tokenize(const string &s);
-        vector<snode> parse(const string &s);
-
-        environment global_env; // variables
+    
+    void init();
                 
-        snode eval(snode &n, environment &env);        
-        snode eval_all(vector<snode> &lst);
-        snode compile(snode &n);
-        vector<snode> compile_all(vector<snode> &lst);
-        void print_logo();
-        void prompt();
-        void prompt2();
-        inline void init();
-        snode eval_string(string &s);
-        snode eval_string(const char* s);
-        inline void eval_print(string &s);
-        void repl(); // read-eval-print loop
+    snode eval(snode &n, senvironment &env);        
+    snode eval_all(vector<snode> &lst);
+    snode compile(snode &n);
+    vector<snode> compile_all(vector<snode> &lst);
+	snode apply(snode &func, vector<snode> &args, senvironment &env);
+    void print_logo();
+    void prompt();
+    void prompt2();    
+    snode eval_string(string &s);
+    snode eval_string(const char* s);
+    inline void eval_print(string &s);
+    void repl(); // read-eval-print loop
 
-        snode get(const char *name);
-		void set(const char *name, node value);
-
-		snode quote(snode &n);
-		snode node_quote;
-    }; // struct paren
-
+    snode get(const char *name);
+	void set(const char *name, node value);
+	
+	inline double rand_double();
 	bool slurp(string filename, string &str);
 	int spit(string filename, const string &str);
+	int ToCode(const string &name);
+	snode make_snode(const node& n);
+	
+	vector<string> tokenize(const string &s);
+	vector<snode> parse(const string &s);
 } // namespace libparen
 #endif

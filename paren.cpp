@@ -1,4 +1,4 @@
-// (C) 2013 Kim, Taegyoon
+// (C) 2013-2014 Kim, Taegyoon
 // The Paren Programming Language
 
 #include <cstdio>
@@ -7,11 +7,11 @@
 #include "libparen.h"
 using namespace std;
 
-int main(int argc, char *argv[]) {    
-    if (argc <= 1) {
-        libparen::paren p;
-        p.print_logo();
-        p.repl();
+int main(int argc, char *argv[]) {
+	libparen::init();
+    if (argc <= 1) {        
+        libparen::print_logo();
+        libparen::repl();
         puts("");
         return 0;
     }
@@ -30,12 +30,11 @@ int main(int argc, char *argv[]) {
         }
     }
 
-    // execute files, one by one
-    for (int i = 1; i < argc; i++) {
-        libparen::paren p;
+    // execute files	
+    for (int i = 1; i < argc; i++) {        
 		string code;
 		if (libparen::slurp(string(argv[i]), code)) {
-			p.eval_string(code);
+			libparen::eval_string(code);
 		} else {
             fprintf(stderr, "Cannot open file: %s\n", argv[i]);
         }

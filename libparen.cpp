@@ -6,10 +6,7 @@
 
 namespace libparen {
     using namespace std;
-
-    paren::paren() {
-        init();
-    }
+	senvironment global_env; // variables
 
 	snode make_snode(const node& n) {
 		return make_shared<node>(n);
@@ -20,7 +17,14 @@ namespace libparen {
 	node::node(double a) : type(T_DOUBLE), v_double(a) {}
 	node::node(bool a) : type(T_BOOL), v_bool(a) {}
 	node::node(const string &a) : type(T_STRING), v_string(a) {}
-	node::node(const vector<snode> &a) : type(T_LIST), v_list(a) {}	
+	node::node(const vector<snode> &a) : type(T_LIST), v_list(a) {}
+	node::node(builtin a) : type(T_BUILTIN), v_builtin(a) {}
+	snode make_special(builtin a) {
+		node n;
+		n.type = node::T_SPECIAL;
+		n.v_builtin = a;
+		return make_snode(n);
+	}
 
 	snode node_true(make_snode(node(true)));
 	snode node_false(make_snode(node(false)));
@@ -66,8 +70,13 @@ namespace libparen {
 			sprintf(buf, "%d", v_int);
 			ret = buf; break;
         case T_BUILTIN:
-			sprintf(buf, "%d", v_int);
-			ret = "builtin." + string(buf); break;
+			//sprintf(buf, "%d", v_int);
+			//ret = "builtin." + string(buf); break;
+			sprintf(buf, "#<builtin:%p>", v_builtin);
+			ret = buf; break;
+		case T_SPECIAL:
+			sprintf(buf, "#<builtin:%p>", v_builtin);
+			ret = buf; break;
         case T_DOUBLE:
 			sprintf(buf, "%.16g", v_double);
             ret = buf; break;
@@ -109,6 +118,8 @@ namespace libparen {
             return "list";
         case T_BUILTIN:
             return "builtin";
+		case T_SPECIAL:
+			return "special";
         case T_FN:
             return "fn";
 		case T_THREAD: return "thread";
@@ -120,7 +131,7 @@ namespace libparen {
         return to_string() + " : " + type_str();
     }
 
-    inline double paren::rand_double() {
+    inline double rand_double() {
         return (double) rand() / ((double) RAND_MAX + 1.0);
     }
 
@@ -143,7 +154,7 @@ namespace libparen {
                 if (c == ' ' || c == '\t' || c == '\r' || c == '\n') {
                     emit();
                 }
-				else if (c == ';' || c == '#') { // end-of-line comment
+				else if (c == ';' || (pos < last && c == '#' && s[pos + 1] == '!')) { // end-of-line comment: ; or #!
                     emit();
                     do pos++; while (pos <= last && s.at(pos) != '\n');
                 }
@@ -190,7 +201,7 @@ namespace libparen {
         }
     };
 
-    vector<string> paren::tokenize(const string &s) {
+    vector<string> tokenize(const string &s) {
         return tokenizer(s).tokenize();
     }
     
@@ -218,8 +229,9 @@ namespace libparen {
         vector<snode> parse() {
             vector<snode> ret;
             int last = tokens.size() - 1;
-            for (;pos <= last; pos++) {
+            for (;pos <= last; pos++) {		
                 string tok = tokens.at(pos);
+				if (tok[0] < 0) break; // MSVC bug fix
                 if (tok.at(0) == '"') { // double-quoted string
                     ret.push_back(make_snode(tok.substr(1)));
                 }
@@ -249,12 +261,12 @@ namespace libparen {
         }        
     };
     
-    vector<snode> paren::parse(const string &s) {
+    vector<snode> parse(const string &s) {
         return parser(tokenize(s)).parse();
     }
 
     environment::environment(): outer(NULL) {}
-    environment::environment(environment *outer): outer(outer) {}    
+	environment::environment(senvironment outer) : outer(outer) {}
 
     snode environment::get(int code) {
         map<int, snode>::iterator found = env.find(code);
@@ -290,13 +302,19 @@ namespace libparen {
 		//return make_snode(*k->p_node);
 	}
 
-    snode builtin(int b) {
-        snode n(make_snode(b));
-        n->type = node::T_BUILTIN;
-        return n;
-    }
+    //snode make_builtin(builtin b) {
+    //    snode n(make_snode(b));
+    //    n->type = node::T_BUILTIN;
+    //    return n;
+    //}
 
-    snode fn(snode n, environment *outer_env) {
+	//snode make_special(builtin b) {
+	//	snode n(make_snode(b));
+	//	n->type = node::T_SPECIAL;
+	//	return n;
+	//}
+
+    snode fn(snode n, shared_ptr<environment> outer_env) {
         snode n2(n);
         n2->type = node::T_FN;
 		n2->outer_env = outer_env;
@@ -348,14 +366,7 @@ namespace libparen {
             return n;
     }
 		
-	snode paren::quote(snode &n) {
-		vector<snode> r;
-		r.push_back(node_quote);
-		r.push_back(n);
-		return make_snode(node(r));
-	}
-
-    snode paren::compile(snode &n) {
+    snode compile(snode &n) {
         switch (n->type) {
         case node::T_LIST: // function (FUNCTION ARGUMENT ..)
             {
@@ -384,7 +395,7 @@ namespace libparen {
         }
     }
 
-    snode paren::eval(snode &n, environment &env) {
+    snode eval(snode &n, senvironment &env) {
         switch (n->type) {
         case node::T_SYMBOL:
 			{
@@ -396,579 +407,36 @@ namespace libparen {
 				//	cerr << "Unknown variable: " << n->v_string << endl;
 				//	return nil;
 				//}
-				return env.get(n);
+				return env->get(n);
 			}
         case node::T_LIST: // function (FUNCTION ARGUMENT ..)
             {
                 snode func = eval(n->v_list[0], env);
-                int builtin = -1;
-                if (func->type == node::T_BUILTIN) {
-                    builtin = func->v_int;
-                    switch(builtin) {
-                        case node::PLUS: // (+ X ..)
-                            {
-                                int len = n->v_list.size();
-                                if (len <= 1) return node_0;
-                                snode first = eval(n->v_list[1], env);
-                                if (first->type == node::T_INT) {
-                                    int sum = first->v_int;
-                                    for (vector<snode>::iterator i = n->v_list.begin() + 2; i != n->v_list.end(); i++) {
-                                        sum += eval(*i, env)->to_int();
-                                    }
-                                    return make_snode(sum);
-                                }
-                                else {
-                                    double sum = first->v_double;
-                                    for (vector<snode>::iterator i = n->v_list.begin() + 2; i != n->v_list.end(); i++) {
-                                        sum += eval(*i, env)->to_double();
-                                    }
-                                    return make_snode(sum);
-                                }
-                            }
-                        case node::MINUS: // (- X ..)
-                            {
-                                int len = n->v_list.size();
-                                if (len <= 1) return node_0;
-                                snode first = eval(n->v_list[1], env);
-                                if (first->type == node::T_INT) {
-                                    int sum = first->v_int;
-                                    for (vector<snode>::iterator i = n->v_list.begin() + 2; i != n->v_list.end(); i++) {
-                                        sum -= eval(*i, env)->to_int();
-                                    }
-                                    return make_snode(sum);
-                                }
-                                else {
-                                    double sum = first->v_double;
-                                    for (vector<snode>::iterator i = n->v_list.begin() + 2; i != n->v_list.end(); i++) {
-                                        sum -= eval(*i, env)->to_double();
-                                    }
-                                    return make_snode(sum);
-                                }
-                            }
-                        case node::MUL: // (* X ..)
-                            {
-                                int len = n->v_list.size();
-                                if (len <= 1) return node_1;
-                                snode first = eval(n->v_list[1], env);
-                                if (first->type == node::T_INT) {
-                                    int sum = first->v_int;
-                                    for (vector<snode>::iterator i = n->v_list.begin() + 2; i != n->v_list.end(); i++) {
-                                        sum *= eval(*i, env)->to_int();
-                                    }
-                                    return make_snode(sum);
-                                }
-                                else {
-                                    double sum = first->v_double;
-                                    for (vector<snode>::iterator i = n->v_list.begin() + 2; i != n->v_list.end(); i++) {
-                                        sum *= eval(*i, env)->to_double();
-                                    }
-                                    return make_snode(sum);
-                                }
-                            }
-                        case node::DIV: // (/ X ..)
-                            {
-                                int len = n->v_list.size();
-                                if (len <= 1) return node_1;
-                                snode first = eval(n->v_list[1], env);
-                                if (first->type == node::T_INT) {
-                                    int acc = first->v_int;
-                                    for (vector<snode>::iterator i = n->v_list.begin() + 2; i != n->v_list.end(); i++) {
-                                        acc /= eval(*i, env)->to_int();
-                                    }
-                                    return make_snode(acc);
-                                }
-                                else {
-                                    double acc = first->v_double;
-                                    for (vector<snode>::iterator i = n->v_list.begin() + 2; i != n->v_list.end(); i++) {
-                                        acc /= eval(*i, env)->to_double();
-                                    }
-                                    return make_snode(acc);
-                                }
-                            }
-                        case node::CARET: { // (^ BASE EXPONENT)
-                            return make_snode(pow(eval(n->v_list[1], env)->to_double(), eval(n->v_list[2], env)->to_double()));}
-                        case node::PERCENT: { // (% DIVIDEND DIVISOR)
-                            return make_snode(eval(n->v_list[1], env)->to_int() % eval(n->v_list[2], env)->to_int());}
-                        case node::SQRT: { // (sqrt X)
-                            return make_snode(sqrt(eval(n->v_list[1], env)->to_double()));}
-                        case node::INC: { // (inc X)
-                                int len = n->v_list.size();
-                                if (len <= 1) return make_snode(0);                                
-								snode first = eval(n->v_list[1], env);
-                                if (first->type == node::T_INT) {
-                                    return make_snode(first->v_int + 1);
-                                }
-                                else {
-                                    return make_snode(first->v_double + 1.0);
-                                }
-                            }
-                        case node::DEC: { // (dec X)
-                                int len = n->v_list.size();
-                                if (len <= 1) return make_snode(0);                                
-								snode first = eval(n->v_list[1], env);
-                                if (first->type == node::T_INT) {
-                                    return make_snode(first->v_int - 1);
-                                }
-                                else {
-                                    return make_snode(first->v_double - 1.0);
-                                }
-                            }
-                        case node::PLUSPLUS: { // (++ X)
-                                int len = n->v_list.size();
-                                if (len <= 1) return make_snode(0);
-								snode first = env.get(n->v_list[1]);
-                                if (first->type == node::T_INT) {
-									first->v_int++;
-                                    return first;
-                                }
-                                else {
-									first->v_double++;
-                                    return first;
-                                }
-                            }
-                        case node::MINUSMINUS: { // (-- X)
-                                int len = n->v_list.size();
-                                if (len <= 1) return make_snode(0);
-								snode first = env.get(n->v_list[1]);
-                                if (first->type == node::T_INT) {
-									first->v_int--;
-									return first;
-                                }
-                                else {
-									first->v_double--;
-									return first;
-                                }
-                            }
-                        case node::FLOOR: { // (floor X)
-                            return make_snode(floor(eval(n->v_list[1], env)->to_double()));}
-                        case node::CEIL: { // (ceil X)
-                            return make_snode(ceil(eval(n->v_list[1], env)->to_double()));}
-                        case node::LN: { // (ln X)
-                            return make_snode(log(eval(n->v_list[1], env)->to_double()));}
-                        case node::LOG10: { // (log10 X)
-                            return make_snode(log10(eval(n->v_list[1], env)->to_double()));}
-                        case node::RAND: { // (rand)
-                            return make_snode(rand_double());}
-						case node::SET: // (set SYMBOL-OR-PLACE VALUE)
-							{
-								snode var = eval(n->v_list[1], env);
-								snode value = make_snode(*eval(n->v_list[2], env));
-								if (var == nil) // new variable
-									return env.set(n->v_list[1], value);
-								else {
-									*var = *value;
-									return var;
-								}
-							}
-						case node::DEF: // (def SYMBOL VALUE) ; set in the current environment
-						{
-							snode value = make_snode(*eval(n->v_list[2], env));
-							return env.set(n->v_list[1], value);
-						}
-                        case node::EQEQ: { // (== X ..) short-circuit                    
-                            snode first = eval(n->v_list[1], env);
-                            if (first->type == node::T_INT) {
-                                int firstv = first->v_int;
-                                for (vector<snode>::iterator i = n->v_list.begin() + 2; i != n->v_list.end(); i++) {
-                                    if (eval(*i, env)->to_int() != firstv) {return make_snode(false);}
-                                }
-                            }
-                            else {
-                                double firstv = first->v_double;
-                                for (vector<snode>::iterator i = n->v_list.begin() + 2; i != n->v_list.end(); i++) {
-                                    if (eval(*i, env)->to_double() != firstv) {return make_snode(false);}
-                                }
-                            }
-                            return node_true;}
-                        case node::NOTEQ: { // (!= X ..) short-circuit                    
-                            snode first = eval(n->v_list[1], env);
-                            if (first->type == node::T_INT) {
-                                int firstv = first->v_int;
-                                for (vector<snode>::iterator i = n->v_list.begin() + 2; i != n->v_list.end(); i++) {
-                                    if (eval(*i, env)->to_int() == firstv) {return make_snode(false);}
-                                }
-                            }
-                            else {
-                                double firstv = first->v_double;
-                                for (vector<snode>::iterator i = n->v_list.begin() + 2; i != n->v_list.end(); i++) {
-                                    if (eval(*i, env)->to_double() == firstv) {return make_snode(false);}
-                                }
-                            }
-                            return node_true;}
-                        case node::LT: { // (< X Y)
-                            snode first = eval(n->v_list[1], env);
-                            snode second = eval(n->v_list[2], env);
-                            if (first->type == node::T_INT) {
-                                return make_snode(first->v_int < second->to_int());
-                            }
-                            else {
-                                return make_snode(first->v_double < second->to_double());
-                            }}
-                        case node::GT: { // (> X Y)
-                            snode first = eval(n->v_list[1], env);
-                            snode second = eval(n->v_list[2], env);
-                            if (first->type == node::T_INT) {
-                                return make_snode(first->v_int > second->to_int());
-                            }
-                            else {
-                                return make_snode(first->v_double > second->to_double());
-                            }}
-                        case node::LTE: { // (<= X Y)
-                            snode first = eval(n->v_list[1], env);
-                            snode second = eval(n->v_list[2], env);
-                            if (first->type == node::T_INT) {
-                                return make_snode(first->v_int <= second->to_int());
-                            }
-                            else {
-                                return make_snode(first->v_double <= second->to_double());
-                            }}
-                        case node::GTE: { // (>= X Y)
-                            snode first = eval(n->v_list[1], env);
-                            snode second = eval(n->v_list[2], env);
-                            if (first->type == node::T_INT) {
-                                return make_snode(first->v_int >= second->to_int());
-                            }
-                            else {
-                                return make_snode(first->v_double >= second->to_double());
-                            }}
-                        case node::ANDAND: { // (&& X ..) short-circuit
-                            for (vector<snode>::iterator i = n->v_list.begin() + 1; i != n->v_list.end(); i++) {
-                                if (!eval(*i, env)->v_bool) {return node_false;}
-                            }
-                            return node_true;}
-                        case node::OROR: { // (|| X ..) short-circuit
-                            for (vector<snode>::iterator i = n->v_list.begin() + 1; i != n->v_list.end(); i++) {
-                                if (eval(*i, env)->v_bool) {return node_true;}
-                            }
-                            return node_false;}
-                        case node::NOT: { // (! X)
-                            return make_snode(!(eval(n->v_list[1], env)->v_bool));}
-                        case node::IF: { // (if CONDITION THEN_EXPR ELSE_EXPR)
-                            snode &cond = n->v_list[1];
-                            if (eval(cond, env)->v_bool) {
-                                return eval(n->v_list[2], env);
-                            }
-                            else {
-                                return eval(n->v_list[3], env);
-                            }}
-                        case node::WHEN: { // (when CONDITION EXPR ..)
-                            snode &cond = n->v_list[1];
-                            if (eval(cond, env)->v_bool) {
-                                int len = n->v_list.size();
-                                for (int i = 2; i < len - 1; i++) {
-                                    eval(n->v_list[i], env);
-                                }
-                                return eval(n->v_list[len - 1], env); // returns last EXPR
-                            }
-                            return nil;}
-                        case node::FOR: // (for SYMBOL START END STEP EXPR ..)
-                            {
-                                node start = *eval(n->v_list[2], env);
-								snode sstart = make_snode(start);
-                                //env.env[n->v_list[1].v_string] = start;
-								env.set(n->v_list[1], sstart);
-                                int len = n->v_list.size();
-                                if (start.type == node::T_INT) {                            
-                                    int last = eval(n->v_list[3], env)->to_int();
-                                    int step = eval(n->v_list[4], env)->to_int();                                
-									int &a = env.get(n->v_list[1])->v_int;
-                                    if (step >= 0) {
-                                        for (; a <= last; a += step) {
-                                            for (int i = 5; i < len; i++) {
-                                                eval(n->v_list[i], env);
-                                            }
-                                        }
-                                    }
-                                    else {
-                                        for (; a >= last; a += step) {
-                                            for (int i = 5; i < len; i++) {
-                                                eval(n->v_list[i], env);
-                                            }
-                                        }
-                                    }
-                                }
-                                else {
-                                    double last = eval(n->v_list[3], env)->to_double();
-                                    double step = eval(n->v_list[4], env)->to_double();                                
-									double &a = env.get(n->v_list[1])->v_double;
-                                    if (step >= 0) {
-                                        for (; a <= last; a += step) {
-                                            for (int i = 5; i < len; i++) {
-                                                eval(n->v_list[i], env);
-                                            }
-                                        }
-                                    }
-                                    else {
-                                        for (; a >= last; a += step) {
-                                            for (int i = 5; i < len; i++) {
-                                                eval(n->v_list[i], env);
-                                            }
-                                        }
-                                    }
-                                }
-                                return nil;
-                            }
-                        case node::WHILE: { // (while CONDITION EXPR ..)
-                            snode &cond = n->v_list[1];
-                            int len = n->v_list.size();
-                            while (eval(cond, env)->v_bool) {
-                                for (int i = 2; i < len; i++) {
-                                    eval(n->v_list[i], env);
-                                }
-                            }
-                            return nil; }
-                        case node::STRLEN: { // (strlen X)
-                            return make_snode((int) eval(n->v_list[1], env)->v_string.size());}
-                        case node::STRCAT: { // (strcat X ..)
-                            int len = n->v_list.size();
-                            if (len <= 1) return make_snode(string());
-                            snode first = eval(n->v_list[1], env);
-                            string acc = first->to_string();
-                            for (vector<snode>::iterator i = n->v_list.begin() + 2; i != n->v_list.end(); i++) {
-                                acc += eval(*i, env)->to_string();
-                            }
-                            return make_snode(acc);}
-                        case node::CHAR_AT: { // (char-at X)
-                            return make_snode(eval(n->v_list[1], env)->v_string[eval(n->v_list[2], env)->to_int()]);}
-                        case node::CHR: { // (chr X)
-                            char temp[2] = " ";
-                            temp[0] = (char) eval(n->v_list[1], env)->to_int();
-                            return make_snode(string(temp));}
-                        case node::STRING: { // (string X)
-                            return make_snode(eval(n->v_list[1], env)->to_string());}
-                        case node::DOUBLE: { // (double X)
-                            return make_snode(eval(n->v_list[1], env)->to_double());}
-                        case node::INT: { // (int X)
-                            return make_snode(eval(n->v_list[1], env)->to_int());}
-                        case node::READ_STRING: { // (read-string X)
-                            return parse(eval(n->v_list[1], env)->to_string())[0];}
-                        case node::TYPE: { // (type X)
-                            return make_snode(eval(n->v_list[1], env)->type_str());}
-                        case node::EVAL: { // (eval X)                    
-                            snode n2 = eval(n->v_list[1], env);
-                            return eval(n2, env);}
-                        case node::QUOTE: { // (quote X)
-                            return n->v_list[1];}
-                        case node::FN: { // (fn (ARGUMENT ..) BODY) => lexical closure
-                            snode n2 = fn(make_snode(n->v_list), &env);
-                            return n2;}
-                        case node::LIST: { // (list X ..)
-                            vector<snode> ret;
-                            for (unsigned int i = 1; i < n->v_list.size(); i++) {
-                                ret.push_back(eval(n->v_list[i], env));
-                            }
-                            return make_snode(ret);}
-                        case node::APPLY: { // (apply FUNC LIST)
-                            vector<snode> expr;
-                            snode f = eval(n->v_list[1], env);
-                            expr.push_back(f);                            
-							snode lst = eval(n->v_list[2], env);
-                            for (unsigned int i = 0; i < lst->v_list.size(); i++) {
-                                expr.push_back(lst->v_list.at(i));
-                            }
-                            snode n2 = make_snode(expr);
-                            return eval(n2, env);
-                        }
-                        case node::FOLD: { // (fold FUNC LIST)
-                            snode f = eval(n->v_list.at(1), env);                            
-							snode lst = eval(n->v_list.at(2), env);
-                            snode acc = eval(lst->v_list.at(0), env);
-                            vector<snode> expr; // (FUNC ITEM)
-                            expr.push_back(f);
-                            expr.push_back(nil); // first argument
-                            expr.push_back(nil); // second argument
-                            for (unsigned int i = 1; i < lst->v_list.size(); i++) {
-                                expr[1] = quote(acc);
-                                expr[2] = quote(lst->v_list.at(i));
-                                snode n2 = make_snode(expr);
-                                acc = eval(n2, env);
-                            }
-                            return acc;
-                        }
-                        case node::MAP: { // (map FUNC LIST)
-                            snode f = eval(n->v_list.at(1), env);                            
-							snode lst = eval(n->v_list.at(2), env);
-                            vector<snode> acc;
-                            vector<snode> expr; // (FUNC ITEM)
-                            expr.push_back(f);
-                            expr.push_back(nil);
-                            for (unsigned int i = 0; i < lst->v_list.size(); i++) {
-                                expr[1] = quote(lst->v_list.at(i));
-                                snode n2 = make_snode(expr);
-                                acc.push_back(eval(n2, env));
-                            }                    
-                            return make_snode(acc);
-                        }
-                        case node::FILTER: { // (filter FUNC LIST)
-                            snode f = eval(n->v_list.at(1), env);                            
-							snode lst = eval(n->v_list.at(2), env);
-                            vector<snode> acc;
-                            vector<snode> expr; // (FUNC ITEM)
-                            expr.push_back(f);
-                            expr.push_back(nil);
-                            for (unsigned int i = 0; i < lst->v_list.size(); i++) {
-                                snode item = lst->v_list.at(i);
-                                expr[1] = quote(item);
-                                snode n2 = make_snode(expr);
-                                snode ret = eval(n2, env);
-                                if (ret->v_bool) acc.push_back(item);
-                            }                    
-                            return make_snode(acc);
-                        }
-                        case node::RANGE: { // (range START END STEP)
-                            node start = *eval(n->v_list.at(1), env);                    
-                            vector<snode> ret;
-                            if (start.type == node::T_INT) {
-                                int a = eval(n->v_list.at(1), env)->to_int();
-                                int last = eval(n->v_list.at(2), env)->to_int();
-                                int step = eval(n->v_list.at(3), env)->to_int();
-                                if (step >= 0) {
-                                    for (; a <= last; a += step) {
-                                        ret.push_back(make_snode(a));}}
-                                else {
-                                    for (; a >= last; a += step) {
-                                        ret.push_back(make_snode(a));}}
-                            }
-                            else {
-                                double a = eval(n->v_list.at(1), env)->to_double();
-                                double last = eval(n->v_list.at(2), env)->to_double();
-                                double step = eval(n->v_list.at(3), env)->to_double();
-                                if (step >= 0) {
-                                    for (; a <= last; a += step) {
-                                        ret.push_back(make_snode(a));}}
-                                else {
-                                    for (; a >= last; a += step) {
-                                        ret.push_back(make_snode(a));}}
-                            }
-                            return make_snode(ret);
-                        }
-                        case node::NTH: { // (nth INDEX LIST)
-                            int i = eval(n->v_list.at(1), env)->to_int();
-                            return eval(n->v_list.at(2), env)->v_list.at(i);}
-                        case node::LENGTH: { // (length LIST)
-                            return make_snode((int) eval(n->v_list.at(1), env)->v_list.size());}
-                        case node::BEGIN: { // (begin X ..)                    
-                            int last = n->v_list.size() - 1;
-                            if (last <= 0) return nil;
-                            for (int i = 1; i < last; i++) {
-                                eval(n->v_list[i], env);
-                            }
-                            return eval(n->v_list[last], env);}
-                        case node::PR: // (pr X ..)
-                            {
-                                vector<snode>::iterator first = n->v_list.begin() + 1;
-                                for (vector<snode>::iterator i = first; i != n->v_list.end(); i++) {
-                                    if (i != first) printf(" ");
-                                    printf("%s", eval(*i, env)->to_string().c_str());
-                                }
-                                return nil;
-                            }
-                        case node::PRN: // (prn X ..)
-                            {
-                                vector<snode>::iterator first = n->v_list.begin() + 1;
-                                for (vector<snode>::iterator i = first; i != n->v_list.end(); i++) {
-                                    if (i != first) printf(" ");
-                                    printf("%s", eval(*i, env)->to_string().c_str());
-                                }
-                                puts("");
-                                return nil;
-                            }
-                        case node::EXIT: { // (exit X)
-                                puts("");
-                                exit(eval(n->v_list[1], env)->to_int());
-                                return nil; }
-                        case node::SYSTEM: { // Invokes the command processor to execute a command.
-                            string cmd;
-                            for (unsigned int i = 1; i < n->v_list.size(); i++) {
-                                if (i != 1) cmd += ' ';
-                                cmd += eval(n->v_list[i], env)->v_string;
-                            }
-                            return make_snode(system(cmd.c_str()));}
-                        case node::CONS: { // (cons x lst): Returns a new list where x is the first element and lst is the rest.
-                            snode x = eval(n->v_list[1], env);
-                            snode lst = eval(n->v_list[2], env);
-                            vector<snode> r;
-                            r.push_back(x);
-                            for (vector<snode>::iterator i = lst->v_list.begin(); i != lst->v_list.end(); i++) {
-                                r.push_back(*i);
-                            }
-                            return make_snode(r);
-                        }
-						case node::READ_LINE: { // (read-line)
-							string line;
-							if (!getline(cin, line)) { // EOF								
-								return nil;
-							} else {
-								return make_snode(line);
-							}
-						}
-						case node::SLURP: { // (slurp FILENAME)
-							string filename = eval(n->v_list[1], env)->v_string;
-							string str;
-							if (slurp(filename, str))
-								return make_snode(str);
-							else
-								return nil;
-						}
-						case node::SPIT: { // (spit FILENAME STRING)
-							string filename = eval(n->v_list[1], env)->v_string;
-							string str = eval(n->v_list[2], env)->v_string;
-							return make_snode(spit(filename, str));
-						}
-						case node::THREAD: { // (thread EXPR ..): Creates new thread and starts it.
-							node n2;
-							n2.type = node::T_THREAD;
-							// You can not use shared_ptr for thread. It is deleted early.
-							n2.p_thread = new thread([&]() {
-								vector<snode> exprs(n->v_list.begin() + 1, n->v_list.end()); // to prevent early deletion and keep expressions in memory.
-								for (auto &sn : exprs) { eval(sn, env); }
-							});
-							return make_snode(n2);
-						}
-						case node::JOIN: { // (join THREAD): wait for THREAD to end
-							snode t = eval(n->v_list[1], env);
-							pthread &pt = t->p_thread;
-							if (pt != nullptr) {
-								pt->join();
-								delete pt;
-								pt = nullptr;
-							}
-							return nil;
-						}
-                        default: {
-                            cerr << "Not implemented function: [" << func->v_string << "]" << endl;
-                            return nil;}
-                    } // end switch
-                }
-                else {
-                    vector<snode> &f = func->v_list;
-                    // anonymous function application-> lexical scoping
-                    // (fn (ARGUMENT ..) BODY ..)
-                    vector<snode> &arg_syms = f[1]->v_list;
-
-					environment local_env(func->outer_env);
-                    int alen = arg_syms.size();
-                    for (int i=0; i<alen; i++) { // assign arguments
-                        //string &k = arg_syms.at(i)->v_string;
-						//local_env.env[k] = eval(n->v_list.at(i+1), env);
-						snode &k = arg_syms[i];
-						local_env.env[k->code] = eval(n->v_list.at(i+1), env);
-                    }
-
-                    int flen = f.size();
-                    for (int i=2; i<flen-1; i++) { // body
-                        eval(f.at(i), local_env);
-                    }
-                    snode ret = eval(f.at(flen-1), local_env);
-                    return ret;
-                }
+				switch (func->type) {
+				case node::T_SPECIAL:
+				{
+					return func->v_builtin(n->v_list, env);
+				}
+				case node::T_BUILTIN:
+				case node::T_FN:
+				{
+					// evaluate arguments
+					vector<snode> args;
+					for (auto i = n->v_list.begin() + 1; i != n->v_list.end(); i++) {
+						args.push_back(eval(*i, env));
+					}
+					return apply(func, args, env);					
+				}
+				default:
+					return nil;
+				} // end switch (func->type)
             }
         default:
 			return n;
         }
     }
 
-    vector<snode> paren::compile_all(vector<snode> &lst) {
+    vector<snode> compile_all(vector<snode> &lst) {
         vector<snode> compiled;
         int last = lst.size() - 1;        
         for (int i = 0; i <= last; i++) {
@@ -977,7 +445,7 @@ namespace libparen {
         return compiled;
     }
 
-    snode paren::eval_all(vector<snode> &lst) {
+    snode eval_all(vector<snode> &lst) {
         int last = lst.size() - 1;
         if (last < 0) return nil;
         for (int i = 0; i < last; i++) {
@@ -997,12 +465,12 @@ namespace libparen {
         puts("");
     }
     
-    void paren::print_logo() {
-        printf("Paren %s (C) 2013 Kim, Taegyoon (https://bitbucket.org/ktg/paren)\n", PAREN_VERSION);        
+    void print_logo() {
+        printf("Paren %s (C) 2013-2014 Kim, Taegyoon (https://bitbucket.org/ktg/paren)\n", PAREN_VERSION);        
         puts("Predefined Symbols:");
-        //print_map_keys(global_env.env);
+        //print_map_keys(global_env->env);
 		vector<string> v;
-		for (map<int, snode>::iterator iter = global_env.env.begin(); iter != global_env.env.end(); iter++) {			
+		for (map<int, snode>::iterator iter = global_env->env.begin(); iter != global_env->env.end(); iter++) {			
 			v.push_back(symname[iter->first]);
 		}
 		sort(v.begin(), v.end());
@@ -1015,107 +483,31 @@ namespace libparen {
         print_map_keys(macros);
     } 
 
-    void paren::prompt() {
+    void prompt() {
         printf("> ");
     }
 
-    void paren::prompt2() {
+    void prompt2() {
         printf("  ");
     }
 
-    inline void paren::init() {
-        srand((unsigned int) time(0));
-        global_env.env[ToCode("true")] = make_snode(true);
-        global_env.env[ToCode("false")] = make_snode(false);
-        global_env.env[ToCode("E")] = make_snode(2.71828182845904523536);
-        global_env.env[ToCode("PI")] = make_snode(3.14159265358979323846);
-                
-        global_env.env[ToCode("+")] = builtin(node::PLUS);
-        global_env.env[ToCode("-")] = builtin(node::MINUS);
-        global_env.env[ToCode("*")] = builtin(node::MUL);
-        global_env.env[ToCode("/")] = builtin(node::DIV);
-        global_env.env[ToCode("^")] = builtin(node::CARET);
-        global_env.env[ToCode("%")] = builtin(node::PERCENT);
-        global_env.env[ToCode("sqrt")] = builtin(node::SQRT);
-        global_env.env[ToCode("inc")] = builtin(node::INC);
-        global_env.env[ToCode("dec")] = builtin(node::DEC);
-        global_env.env[ToCode("++")] = builtin(node::PLUSPLUS);
-        global_env.env[ToCode("--")] = builtin(node::MINUSMINUS);
-        global_env.env[ToCode("floor")] = builtin(node::FLOOR);
-        global_env.env[ToCode("ceil")] = builtin(node::CEIL);
-        global_env.env[ToCode("ln")] = builtin(node::LN);
-        global_env.env[ToCode("log10")] = builtin(node::LOG10);
-        global_env.env[ToCode("rand")] = builtin(node::RAND);
-        global_env.env[ToCode("==")] = builtin(node::EQEQ);
-        global_env.env[ToCode("!=")] = builtin(node::NOTEQ);
-        global_env.env[ToCode("<")] = builtin(node::LT);
-        global_env.env[ToCode(">")] = builtin(node::GT);
-        global_env.env[ToCode("<=")] = builtin(node::LTE);
-        global_env.env[ToCode(">=")] = builtin(node::GTE);
-        global_env.env[ToCode("&&")] = builtin(node::ANDAND);
-        global_env.env[ToCode("||")] = builtin(node::OROR);
-        global_env.env[ToCode("!")] = builtin(node::NOT);
-        global_env.env[ToCode("if")] = builtin(node::IF);
-        global_env.env[ToCode("when")] = builtin(node::WHEN);
-        global_env.env[ToCode("for")] = builtin(node::FOR);
-        global_env.env[ToCode("while")] = builtin(node::WHILE);
-        global_env.env[ToCode("strlen")] = builtin(node::STRLEN);
-        global_env.env[ToCode("strcat")] = builtin(node::STRCAT);
-        global_env.env[ToCode("char-at")] = builtin(node::CHAR_AT);
-        global_env.env[ToCode("chr")] = builtin(node::CHR);
-        global_env.env[ToCode("int")] = builtin(node::INT);
-        global_env.env[ToCode("double")] = builtin(node::DOUBLE);
-        global_env.env[ToCode("string")] = builtin(node::STRING);
-        global_env.env[ToCode("read-string")] = builtin(node::READ_STRING);
-        global_env.env[ToCode("type")] = builtin(node::TYPE);
-        global_env.env[ToCode("eval")] = builtin(node::EVAL);
-        global_env.env[ToCode("quote")] = builtin(node::QUOTE);
-        global_env.env[ToCode("fn")] = builtin(node::FN);
-        global_env.env[ToCode("list")] = builtin(node::LIST);
-        global_env.env[ToCode("apply")] = builtin(node::APPLY);
-        global_env.env[ToCode("fold")] = builtin(node::FOLD);
-        global_env.env[ToCode("map")] = builtin(node::MAP);
-        global_env.env[ToCode("filter")] = builtin(node::FILTER);
-        global_env.env[ToCode("range")] = builtin(node::RANGE);
-        global_env.env[ToCode("nth")] = builtin(node::NTH);
-        global_env.env[ToCode("length")] = builtin(node::LENGTH);
-        global_env.env[ToCode("begin")] = builtin(node::BEGIN);
-        global_env.env[ToCode("set")] = builtin(node::SET);
-        global_env.env[ToCode("pr")] = builtin(node::PR);
-        global_env.env[ToCode("prn")] = builtin(node::PRN);
-        global_env.env[ToCode("exit")] = builtin(node::EXIT);
-        global_env.env[ToCode("system")] = builtin(node::SYSTEM);
-        global_env.env[ToCode("cons")] = builtin(node::CONS);
-        global_env.env[ToCode("defmacro")] = builtin(node::DEFMACRO);
-		global_env.env[ToCode("read-line")] = builtin(node::READ_LINE);
-		global_env.env[ToCode("slurp")] = builtin(node::SLURP);
-		global_env.env[ToCode("spit")] = builtin(node::SPIT);
-		global_env.env[ToCode("thread")] = builtin(node::THREAD);
-		global_env.env[ToCode("join")] = builtin(node::JOIN);
-		global_env.env[ToCode("def")] = builtin(node::DEF);
-		node_quote = global_env.env[ToCode("quote")];
-
-        eval_string("(defmacro setfn (name ...) (set name (fn ...)))");		
-		eval_string("(defmacro defn (name ...) (def name (fn ...)))");
-    }
-
-    snode paren::eval_string(string &s) {
+    snode eval_string(string &s) {
         vector<snode> vec = parse(s);
 		vector<snode> compiled = compile_all(vec);
         return eval_all(compiled);
     }
 
-    snode paren::eval_string(const char* s) {
+    snode eval_string(const char* s) {
         string s2(s);
         return eval_string(s2);
     }
 
-    inline void paren::eval_print(string &s) {
+    inline void eval_print(string &s) {
 		puts(eval_string(s)->str_with_type().c_str());
     }
 
     // read-eval-print loop
-    void paren::repl() {
+    void repl() {
         string code;
         while (true) {
             if (code.length() == 0) prompt(); else prompt2();
@@ -1134,14 +526,14 @@ namespace libparen {
         }
     }
 
-    snode paren::get(const char* name) {
+    snode get(const char* name) {
         string s(name);
-        return global_env.get(ToCode(s));
+        return global_env->get(ToCode(s));
     }
 
-	void paren::set(const char* name, node value) {
+	void set(const char* name, node value) {
 		string s(name);
-		global_env.env[ToCode(s)] = make_snode(value);
+		global_env->env[ToCode(s)] = make_snode(value);
 	}
 
 	// extracts characters from filename and stores them into str
@@ -1153,7 +545,7 @@ namespace libparen {
 			fseek(file, 0, SEEK_SET);
 			char *buf = new char[size];
 			fread(buf, sizeof(char), size, file);
-			fclose(file);
+			fclose(file);			
 
 			str = string(buf, size);
 			delete[] buf;
@@ -1175,5 +567,552 @@ namespace libparen {
 		else {
 			return -1;
 		}
+	}
+
+	snode special_def(vector<snode> &raw_args, senvironment &env) { // (def SYMBOL VALUE) ; set in the current environment
+		snode value = make_snode(*eval(raw_args[2], env));
+		return env->set(raw_args[1], value);
+	}
+
+	snode special_if(vector<snode> &raw_args, senvironment &env) { // (if CONDITION THEN_EXPR {ELSE_EXPR})
+		snode &cond = raw_args[1];
+		if (eval(cond, env)->v_bool) {
+			return eval(raw_args[2], env);
+		}
+		else {
+			if (raw_args.size() < 4) return nil;
+			return eval(raw_args[3], env);
+		}
+	}
+
+	snode special_set(vector<snode> &raw_args, senvironment &env) { // (set SYMBOL-OR-PLACE VALUE)
+		snode var = eval(raw_args[1], env);
+		snode value = make_snode(*eval(raw_args[2], env));
+		if (var == nil) // new variable
+			return env->set(raw_args[1], value);
+		else {
+			*var = *value;
+			return var;
+		}
+	}
+
+	snode special_fn(vector<snode> &raw_args, senvironment &env) { // (fn (ARGUMENT ..) BODY) => lexical closure
+		snode n2 = fn(make_snode(raw_args), make_shared<environment>(env));
+		return n2;
+	}
+
+	snode builtin_plus(vector<snode> &args, senvironment &env) { // (+ X ..)
+		int len = args.size();
+		if (len <= 0) return node_0;
+		snode first = args[0];
+		if (first->type == node::T_INT) {
+			int sum = first->v_int;
+			for (vector<snode>::iterator i = args.begin() + 1; i != args.end(); i++) {
+				sum += (*i)->to_int();
+			}
+			return make_snode(sum);
+		}
+		else {
+			double sum = first->v_double;
+			for (vector<snode>::iterator i = args.begin() + 1; i != args.end(); i++) {
+				sum += (*i)->to_double();
+			}
+			return make_snode(sum);
+		}
+	}
+
+	snode builtin_minus(vector<snode> &args, senvironment &env) { // (- X ..)
+		int len = args.size();
+		if (len <= 0) return node_0;
+		snode first = args[0];
+		if (first->type == node::T_INT) {
+			int sum = first->v_int;
+			for (vector<snode>::iterator i = args.begin() + 1; i != args.end(); i++) {
+				sum -= (*i)->to_int();
+			}
+			return make_snode(sum);
+		}
+		else {
+			double sum = first->v_double;
+			for (vector<snode>::iterator i = args.begin() + 1; i != args.end(); i++) {
+				sum -= (*i)->to_double();
+			}
+			return make_snode(sum);
+		}
+	}
+
+	snode builtin_mul(vector<snode> &args, senvironment &env) { // (* X ..)
+		int len = args.size();
+		if (len <= 0) return node_1;
+		snode first = args[0];
+		if (first->type == node::T_INT) {
+			int sum = first->v_int;
+			for (vector<snode>::iterator i = args.begin() + 1; i != args.end(); i++) {
+				sum *= (*i)->to_int();
+			}
+			return make_snode(sum);
+		}
+		else {
+			double sum = first->v_double;
+			for (vector<snode>::iterator i = args.begin() + 1; i != args.end(); i++) {
+				sum *= (*i)->to_double();
+			}
+			return make_snode(sum);
+		}
+	}
+
+	snode builtin_div(vector<snode> &args, senvironment &env) { // (/ X ..)
+		int len = args.size();
+		if (len <= 0) return node_1;
+		snode first = args[0];
+		if (first->type == node::T_INT) {
+			int sum = first->v_int;
+			for (vector<snode>::iterator i = args.begin() + 1; i != args.end(); i++) {
+				sum /= (*i)->to_int();
+			}
+			return make_snode(sum);
+		}
+		else {
+			double sum = first->v_double;
+			for (vector<snode>::iterator i = args.begin() + 1; i != args.end(); i++) {
+				sum /= (*i)->to_double();
+			}
+			return make_snode(sum);
+		}
+	}
+
+	snode builtin_lt(vector<snode> &args, senvironment &env) { // (< X Y)
+		if (args[0]->type == node::T_INT) {
+			return make_snode(args[0]->v_int < args[1]->to_int());
+		}
+		else {
+			return make_snode(args[0]->v_double < args[1]->to_double());
+		}
+	}
+
+	snode builtin_caret(vector<snode> &args, senvironment &env) { // (^ BASE EXPONENT)
+		return make_snode(pow(args[0]->to_double(), args[1]->to_double()));
+	}
+
+	snode builtin_percent(vector<snode> &args, senvironment &env) { // (% DIVIDEND DIVISOR)
+		return make_snode(args[0]->to_int() % args[1]->to_int());
+	}
+
+	snode builtin_sqrt(vector<snode> &args, senvironment &env) { // (sqrt X)
+		return make_snode(sqrt(args[0]->to_double()));
+	}
+
+	snode builtin_plusplus(vector<snode> &args, senvironment &env) { // (++ X)
+		int len = args.size();
+		if (len <= 0) return make_snode(0);
+		snode first = args[0];
+		if (first->type == node::T_INT) {
+			first->v_int++;
+		}
+		else {
+			first->v_double++;
+		}
+		return first;
+	}
+
+	snode builtin_minusminus(vector<snode> &args, senvironment &env) { // (-- X)
+		int len = args.size();
+		if (len <= 0) return make_snode(0);
+		snode first = args[0];
+		if (first->type == node::T_INT) {
+			first->v_int--;
+		}
+		else {
+			first->v_double--;
+		}
+		return first;
+	}
+
+	snode builtin_floor(vector<snode> &args, senvironment &env) { // (floor X)
+		return make_snode(floor(args[0]->to_double()));
+	}
+
+	snode builtin_ceil(vector<snode> &args, senvironment &env) { // (ceil X)
+		return make_snode(ceil(args[0]->to_double()));
+	}
+
+	snode builtin_ln(vector<snode> &args, senvironment &env) { // (ln X)
+		return make_snode(log(args[0]->to_double()));
+	}
+
+	snode builtin_log10(vector<snode> &args, senvironment &env) { // (log10 X)
+		return make_snode(log10(args[0]->to_double()));
+	}
+
+	snode builtin_rand(vector<snode> &args, senvironment &env) { // (rand)
+		return make_snode(rand_double());
+	}
+
+	snode builtin_eqeq(vector<snode> &args, senvironment &env) { // (== X ..) short-circuit                    
+	    snode first = args[0];
+	    if (first->type == node::T_INT) {
+	        int firstv = first->v_int;
+	        for (vector<snode>::iterator i = args.begin() + 1; i != args.end(); i++) {
+	            if ((*i)->to_int() != firstv) {return node_false;}
+	        }
+	    }
+	    else {
+	        double firstv = first->v_double;
+			for (vector<snode>::iterator i = args.begin() + 1; i != args.end(); i++) {
+				if ((*i)->to_double() != firstv) { return node_false; }
+			}
+	    }
+	    return node_true;
+	}
+
+	snode special_andand(vector<snode> &raw_args, senvironment &env) { // (&& X ..) short-circuit
+		for (vector<snode>::iterator i = raw_args.begin() + 1; i != raw_args.end(); i++) {
+			if (!(eval(*i, env))->v_bool) { return node_false; }
+		}
+		return node_true;
+	}
+
+	snode special_oror(vector<snode> &raw_args, senvironment &env) { // (|| X ..) short-circuit
+		for (vector<snode>::iterator i = raw_args.begin() + 1; i != raw_args.end(); i++) {
+			if ((eval(*i, env))->v_bool) { return node_true; }
+		}
+		return node_false;
+	}
+
+	snode builtin_not(vector<snode> &args, senvironment &env) { // (! X)
+		return make_snode(!(args[0]->v_bool));
+	}
+
+	snode special_while(vector<snode> &raw_args, senvironment &env) { // (while CONDITION EXPR ..)
+		snode &cond = raw_args[1];
+		int len = raw_args.size();
+		while (eval(cond, env)->v_bool) {
+		    for (int i = 2; i < len; i++) {
+		        eval(raw_args[i], env);
+		    }
+		}
+		return nil; 
+	}
+
+	snode builtin_strlen(vector<snode> &args, senvironment &env) { // (strlen X)
+		return make_snode((int)args[0]->v_string.size());
+	}
+
+	snode builtin_string(vector<snode> &args, senvironment &env) { // (string X ..)
+		int len = args.size();
+		if (len <= 1) return make_snode(string());		
+		string acc;
+		for (vector<snode>::iterator i = args.begin(); i != args.end(); i++) {
+		    acc += (*i)->to_string();
+		}
+		return make_snode(acc);
+	}
+
+	snode builtin_char_at(vector<snode> &args, senvironment &env) { // (char-at X)
+		return make_snode(args[0]->v_string[args[1]->to_int()]);
+	}
+
+	snode builtin_chr(vector<snode> &args, senvironment &env) { // (chr X)
+		char temp[2] = " ";
+		temp[0] = (char) args[0]->to_int();
+		return make_snode(string(temp));
+	}
+	
+	snode builtin_double(vector<snode> &args, senvironment &env) { // (double X)
+		return make_snode(args[0]->to_double());
+	}
+
+	snode builtin_int(vector<snode> &args, senvironment &env) { // (int X)
+		return make_snode(args[0]->to_int());
+	}
+
+	snode builtin_read_string(vector<snode> &args, senvironment &env) { // (read-string X)
+		return parse(args[0]->to_string())[0];
+	}
+	
+	snode builtin_type(vector<snode> &args, senvironment &env) { // (type X)
+		return make_snode(args[0]->type_str());
+	}
+
+	snode builtin_eval(vector<snode> &args, senvironment &env) { // (eval X)		
+		return eval(args[0], env);
+	}
+
+	snode special_quote(vector<snode> &raw_args, senvironment &env) { // (quote X)
+		return raw_args[1];
+	}
+
+	snode builtin_list(vector<snode> &args, senvironment &env) { // (list X ..)
+		vector<snode> ret;
+		for (auto &n : args) {
+			ret.push_back(n);
+		}
+		return make_snode(ret);
+	}
+
+	snode apply(snode &func, vector<snode> &args, senvironment &env) {
+		if (func->type == node::T_BUILTIN) {
+			return func->v_builtin(args, env);
+		}
+		else if (func->type == node::T_FN) {
+			vector<snode> &f = func->v_list;			
+			// anonymous function application-> lexical scoping
+			// (fn (ARGUMENT ..) BODY ..)
+			vector<snode> &arg_syms = f[1]->v_list;
+			
+			shared_ptr<environment> local_env(make_shared<environment>(environment(func->outer_env)));
+			
+			int alen = arg_syms.size();
+			for (int i = 0; i < alen; i++) { // assign arguments
+				//string &k = arg_syms.at(i)->v_string;
+				//local_env.env[k] = eval(n->v_list.at(i+1), env);
+				snode &k = arg_syms[i];
+				local_env->env[k->code] = args[i];
+			}
+
+			int flen = f.size();
+			snode ret = nil;
+			for (int i = 2; i < flen; i++) { // body
+				ret = eval(f.at(i), local_env);
+			}			
+			return ret;
+		}
+		else {
+			return nil;
+		}
+	}
+
+	snode builtin_apply(vector<snode> &args, senvironment &env) { // (apply FUNC LIST)
+		snode func = args[0];
+		vector<snode> lst = args[1]->v_list;		
+		return apply(func, lst, env);
+	}
+
+	snode builtin_fold(vector<snode> &args, senvironment &env) { // (fold FUNC LIST)
+		snode f = args[0];
+		snode lst = args[1];
+		snode acc = lst->v_list[0];
+		vector<snode> args2;
+		args2.push_back(nil); // first argument
+		args2.push_back(nil); // second argument
+		for (unsigned int i = 1; i < lst->v_list.size(); i++) {
+			args2[0] = acc;
+			args2[1] = lst->v_list.at(i);			
+			acc = apply(f, args2, env);
+		}
+		return acc;
+	}
+
+	snode builtin_map(vector<snode> &args, senvironment &env) { // (map FUNC LIST)
+		snode f = args[0];
+		snode lst = args[1];
+		vector<snode> acc;
+		vector<snode> args2;
+		args2.push_back(nil);
+		for (unsigned int i = 0; i < lst->v_list.size(); i++) {
+			args2[0] = lst->v_list[i];
+			acc.push_back(apply(f, args2, env));
+		}
+		return make_snode(acc);
+	}
+
+	snode builtin_filter(vector<snode> &args, senvironment &env) { // (filter FUNC LIST)
+		snode f = args[0];
+		snode lst = args[1];
+		vector<snode> acc;
+		vector<snode> args2;
+		args2.push_back(nil);
+		for (unsigned int i = 0; i < lst->v_list.size(); i++) {
+			snode item = lst->v_list.at(i);
+			args2[0] = item;			
+			snode ret = apply(f, args2, env);
+			if (ret->v_bool) acc.push_back(item);
+		}
+		return make_snode(acc);
+	}
+
+	snode builtin_push_backd(vector<snode> &args, senvironment &env) { // (push-back! LIST ITEM) ; destructive
+		args[0]->v_list.push_back(make_snode(*args[1]));
+		return args[0];
+	}
+
+	snode builtin_nth(vector<snode> &args, senvironment &env) { // (nth INDEX LIST)
+		return args[1]->v_list[args[0]->to_int()];
+	}
+
+	snode builtin_length(vector<snode> &args, senvironment &env) { // (length LIST)
+		return make_snode((int)args[0]->v_list.size());
+	}
+
+	snode special_begin(vector<snode> &raw_args, senvironment &env) { // (begin X ..)
+		int last = raw_args.size() - 1;
+		if (last <= 0) return nil;
+		for (int i = 1; i < last; i++) {
+		    eval(raw_args[i], env);
+		}
+		return eval(raw_args[last], env);
+	}
+	
+	snode builtin_pr(vector<snode> &args, senvironment &env) { // (pr X ..)
+		vector<snode>::iterator first = args.begin();
+		for (vector<snode>::iterator i = first; i != args.end(); i++) {
+		    if (i != first) printf(" ");
+		    printf("%s", (*i)->to_string().c_str());
+		}
+		return nil;
+	}
+	
+	snode builtin_prn(vector<snode> &args, senvironment &env) { // (prn X ..)
+		builtin_pr(args, env);
+		puts("");
+		return nil;
+	}
+
+	snode builtin_exit(vector<snode> &args, senvironment &env) { // (exit {X})
+		puts("");
+		if (args.size() == 0) exit(0);
+		exit(args[0]->to_int());
+		return nil; 
+	}
+
+	snode builtin_system(vector<snode> &args, senvironment &env) { // (system X ..) ; Invokes the command processor to execute a command.
+		string cmd;
+		for (snode &n : args) {
+			cmd += n->to_string();
+		}
+		return make_snode(system(cmd.c_str()));
+	}
+	
+	snode builtin_cons(vector<snode> &args, senvironment &env) { // (cons X LST): Returns a new list where x is the first element and lst is the rest.
+		snode x = args[0];
+		snode lst = args[1];
+		vector<snode> r;
+		r.push_back(x);
+		for (vector<snode>::iterator i = lst->v_list.begin(); i != lst->v_list.end(); i++) {
+			r.push_back(*i);
+		}
+		return make_snode(r);
+	}
+
+	snode builtin_read_line(vector<snode> &args, senvironment &env) { // (read-line)
+		string line;
+		if (!getline(cin, line)) { // EOF								
+			return nil;
+		} else {
+			return make_snode(line);
+		}
+	}
+	
+	snode builtin_slurp(vector<snode> &args, senvironment &env) { // (slurp FILENAME)
+		string filename = args[0]->to_string();
+		string str;
+		if (slurp(filename, str))
+			return make_snode(str);
+		else
+			return nil;
+	}
+
+	snode builtin_spit(vector<snode> &args, senvironment &env) { // (spit FILENAME STRING)
+		string filename = args[0]->to_string();
+		string str = args[1]->to_string();
+		return make_snode(spit(filename, str));
+	}
+
+	snode builtin_thread(vector<snode> &args, senvironment &env) { // (thread EXPR ..): Creates new thread and starts it.
+		node n2;
+		n2.type = node::T_THREAD;
+		// You can not use shared_ptr for thread. It is deleted early.
+		n2.p_thread = new thread([&]() {
+			vector<snode> exprs(args.begin(), args.end()); // to prevent early deletion and keep expressions in memory.
+			for (auto &sn : exprs) { eval(sn, env); }
+		});
+		return make_snode(n2);
+	}
+
+	snode builtin_join(vector<snode> &args, senvironment &env) { // (join THREAD): wait for THREAD to end
+		snode t = args[0];
+		pthread &pt = t->p_thread;
+		if (pt != nullptr) {
+			pt->join();
+			delete pt;
+			pt = nullptr;
+		}
+		return nil;
+	}
+
+	void init() {
+		srand((unsigned int)time(0));
+				
+		global_env = make_shared<environment>(environment());
+
+		global_env->env[ToCode("true")] = make_snode(true);
+		global_env->env[ToCode("false")] = make_snode(false);
+		global_env->env[ToCode("E")] = make_snode(2.71828182845904523536);
+		global_env->env[ToCode("PI")] = make_snode(3.14159265358979323846);
+
+		global_env->env[ToCode("def")] = make_special(special_def);
+		global_env->env[ToCode("set")] = make_special(special_set);
+		global_env->env[ToCode("if")] = make_special(special_if);
+		global_env->env[ToCode("fn")] = make_special(special_fn);
+		global_env->env[ToCode("begin")] = make_special(special_begin);
+		global_env->env[ToCode("while")] = make_special(special_while);
+		global_env->env[ToCode("quote")] = make_special(special_quote);
+		global_env->env[ToCode("&&")] = make_special(special_andand);
+		global_env->env[ToCode("||")] = make_special(special_oror);
+
+		global_env->env[ToCode("eval")] = make_snode(builtin_eval);
+		global_env->env[ToCode("+")] = make_snode(builtin_plus);
+		global_env->env[ToCode("-")] = make_snode(builtin_minus);
+		global_env->env[ToCode("*")] = make_snode(builtin_mul);
+		global_env->env[ToCode("/")] = make_snode(builtin_div);
+		global_env->env[ToCode("<")] = make_snode(builtin_lt);		
+		global_env->env[ToCode("^")] = make_snode(builtin_caret);
+		global_env->env[ToCode("%")] = make_snode(builtin_percent);
+		global_env->env[ToCode("sqrt")] = make_snode(builtin_sqrt);
+		global_env->env[ToCode("++")] = make_snode(builtin_plusplus);
+		global_env->env[ToCode("--")] = make_snode(builtin_minusminus);
+		global_env->env[ToCode("floor")] = make_snode(builtin_floor);
+		global_env->env[ToCode("ceil")] = make_snode(builtin_ceil);
+		global_env->env[ToCode("ln")] = make_snode(builtin_ln);
+		global_env->env[ToCode("log10")] = make_snode(builtin_log10);
+		global_env->env[ToCode("rand")] = make_snode(builtin_rand);
+		global_env->env[ToCode("==")] = make_snode(builtin_eqeq);
+		global_env->env[ToCode("<")] = make_snode(builtin_lt);
+		global_env->env[ToCode("!")] = make_snode(builtin_not);
+		global_env->env[ToCode("strlen")] = make_snode(builtin_strlen);		
+		global_env->env[ToCode("char-at")] = make_snode(builtin_char_at);
+		global_env->env[ToCode("chr")] = make_snode(builtin_chr);
+		global_env->env[ToCode("int")] = make_snode(builtin_int);
+		global_env->env[ToCode("double")] = make_snode(builtin_double);
+		global_env->env[ToCode("string")] = make_snode(builtin_string);
+		global_env->env[ToCode("read-string")] = make_snode(builtin_read_string);
+		global_env->env[ToCode("type")] = make_snode(builtin_type);		
+		global_env->env[ToCode("list")] = make_snode(builtin_list);
+		global_env->env[ToCode("apply")] = make_snode(builtin_apply);
+		global_env->env[ToCode("fold")] = make_snode(builtin_fold);
+		global_env->env[ToCode("map")] = make_snode(builtin_map);
+		global_env->env[ToCode("filter")] = make_snode(builtin_filter);
+		global_env->env[ToCode("push-back!")] = make_snode(builtin_push_backd);
+		global_env->env[ToCode("nth")] = make_snode(builtin_nth);
+		global_env->env[ToCode("length")] = make_snode(builtin_length);		
+		global_env->env[ToCode("pr")] = make_snode(builtin_pr);
+		global_env->env[ToCode("prn")] = make_snode(builtin_prn);
+		global_env->env[ToCode("exit")] = make_snode(builtin_exit);
+		global_env->env[ToCode("system")] = make_snode(builtin_system);
+		global_env->env[ToCode("cons")] = make_snode(builtin_cons);
+		global_env->env[ToCode("read-line")] = make_snode(builtin_read_line);
+		global_env->env[ToCode("slurp")] = make_snode(builtin_slurp);
+		global_env->env[ToCode("spit")] = make_snode(builtin_spit);
+		global_env->env[ToCode("thread")] = make_snode(builtin_thread);
+		global_env->env[ToCode("join")] = make_snode(builtin_join);
+
+		char library[] = "library.paren";
+		string code;
+		if (libparen::slurp(library, code)) {
+			libparen::eval_string(code);
+		}
+		else {
+			printf("Error loading %s\n", library);			
+		}		
 	}
 } // namespace libparen

@@ -26,6 +26,7 @@
     <None Include="README.md">
       <Filter>Source Files</Filter>
     </None>
+    <None Include="library.paren" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="libparen.h">

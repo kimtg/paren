@@ -81,6 +81,7 @@
     <ClCompile Include="paren.cpp" />
   </ItemGroup>
   <ItemGroup>
+    <None Include="library.paren" />
     <None Include="README.md" />
   </ItemGroup>
   <ItemGroup>
