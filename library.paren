@@ -35,6 +35,7 @@
 (def lambda fn)
 (def not !)
 (def modulo %)
+(def expt ^)
 (def and &&)
 (def or ||)
 (def ceiling ceil)
