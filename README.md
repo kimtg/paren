@@ -19,9 +19,9 @@ Predefined Symbols:
  ! != #f #t % && * + ++ - -- / < <= = == > >= E PI ^ and apply begin ceil ceilin
 g char-at chr cons dec def define display double eval exit expt false filter flo
 or fn fold if inc int join lambda length list ln log10 map modulo newline not nt
-h or pr prn push-back! quote rand range read-line read-string set set! slurp spi
-t sqrt strcat string string-append string-length string-ref strlen system thread
- true type while ||
+h or pop-back! pr prn push-back! quote rand range read-line read-string set set!
+ slurp spit sqrt strcat string string-append string-length string-ref strlen sys
+tem thread true type while ||
 Macros:
  block defn for setfn when
 ```

@@ -936,6 +936,13 @@ namespace libparen {
 		return args[0];
 	}
 
+	snode builtin_pop_backd(vector<snode> &args, senvironment &env) { // (pop-back! LIST) ; destructive
+		auto &v = args[0]->v_list;
+		snode n = v.back();
+		v.pop_back();
+		return n;
+	}
+
 	snode builtin_nth(vector<snode> &args, senvironment &env) { // (nth INDEX LIST)
 		return args[1]->v_list[args[0]->to_int()];
 	}
@@ -1093,6 +1100,7 @@ namespace libparen {
 		global_env->env[ToCode("map")] = make_snode(builtin_map);
 		global_env->env[ToCode("filter")] = make_snode(builtin_filter);
 		global_env->env[ToCode("push-back!")] = make_snode(builtin_push_backd);
+		global_env->env[ToCode("pop-back!")] = make_snode(builtin_pop_backd);
 		global_env->env[ToCode("nth")] = make_snode(builtin_nth);
 		global_env->env[ToCode("length")] = make_snode(builtin_length);		
 		global_env->env[ToCode("pr")] = make_snode(builtin_pr);
