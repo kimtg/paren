@@ -588,7 +588,7 @@ namespace libparen {
 	snode special_set(vector<snode> &raw_args, senvironment &env) { // (set SYMBOL-OR-PLACE VALUE)
 		snode var = eval(raw_args[1], env);
 		snode value = make_snode(*eval(raw_args[2], env));
-		if (var == nil) // new variable
+		if (var->type == node::T_SYMBOL && var == nil) // new variable
 			return env->set(raw_args[1], value);
 		else {
 			*var = *value;
