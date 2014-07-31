@@ -422,6 +422,7 @@ namespace libparen {
 				{
 					// evaluate arguments
 					vector<snode> args;
+					args.reserve(n->v_list.size() - 1);
 					for (auto i = n->v_list.begin() + 1; i != n->v_list.end(); i++) {
 						args.push_back(eval(*i, env));
 					}
@@ -844,6 +845,7 @@ namespace libparen {
 
 	snode builtin_list(vector<snode> &args, senvironment &env) { // (list X ..)
 		vector<snode> ret;
+		ret.reserve(args.size());
 		for (auto &n : args) {
 			ret.push_back(n);
 		}
@@ -893,6 +895,7 @@ namespace libparen {
 		snode lst = args[1];
 		snode acc = lst->v_list[0];
 		vector<snode> args2;
+		args2.reserve(2);
 		args2.push_back(nil); // first argument
 		args2.push_back(nil); // second argument
 		for (unsigned int i = 1; i < lst->v_list.size(); i++) {
@@ -908,8 +911,10 @@ namespace libparen {
 		snode lst = args[1];
 		vector<snode> acc;
 		vector<snode> args2;
+		auto len = lst->v_list.size();
+		acc.reserve(len);
 		args2.push_back(nil);
-		for (unsigned int i = 0; i < lst->v_list.size(); i++) {
+		for (unsigned int i = 0; i < len; i++) {
 			args2[0] = lst->v_list[i];
 			acc.push_back(apply(f, args2, env));
 		}
