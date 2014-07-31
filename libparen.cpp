@@ -870,12 +870,12 @@ namespace libparen {
 				local_env->env[k->code] = args[i];
 			}
 
-			int flen = f.size();
-			snode ret = nil;
-			for (int i = 2; i < flen; i++) { // body
-				ret = eval(f.at(i), local_env);
-			}			
-			return ret;
+			int last = f.size() - 1;
+			if (last < 2) return nil;
+			for (int i = 2; i < last; i++) { // body
+				eval(f.at(i), local_env);
+			}
+			return eval(f[last], local_env);
 		}
 		else {
 			return nil;
