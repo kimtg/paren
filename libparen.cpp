@@ -589,9 +589,9 @@ namespace libparen {
 	snode special_set(vector<snode> &raw_args, senvironment &env) { // (set SYMBOL-OR-PLACE VALUE)
 		snode var = eval(raw_args[1], env);
 		snode value = make_snode(*eval(raw_args[2], env));
-		if (var->type == node::T_SYMBOL && var == nil) // new variable
+		if (raw_args[1]->type == node::T_SYMBOL && var == nil) {// new variable
 			return env->set(raw_args[1], value);
-		else {
+		} else {
 			*var = *value;
 			return var;
 		}
@@ -1030,12 +1030,12 @@ namespace libparen {
 		return make_snode(spit(filename, str));
 	}
 
-	snode builtin_thread(vector<snode> &args, senvironment &env) { // (thread EXPR ..): Creates new thread and starts it.
+	snode special_thread(vector<snode> &raw_args, senvironment &env) { // (thread EXPR ..): Creates new thread and starts it.
 		node n2;
 		n2.type = node::T_THREAD;
 		// You can not use shared_ptr for thread. It is deleted early.
 		n2.p_thread = new thread([&]() {
-			vector<snode> exprs(args.begin(), args.end()); // to prevent early deletion and keep expressions in memory.
+			vector<snode> exprs(raw_args.begin() + 1, raw_args.end()); // to prevent early deletion and keep expressions in memory.
 			for (auto &sn : exprs) { eval(sn, env); }
 		});
 		return make_snode(n2);
@@ -1071,6 +1071,7 @@ namespace libparen {
 		global_env->env[ToCode("quote")] = make_special(special_quote);
 		global_env->env[ToCode("&&")] = make_special(special_andand);
 		global_env->env[ToCode("||")] = make_special(special_oror);
+		global_env->env[ToCode("thread")] = make_snode(special_thread);
 
 		global_env->env[ToCode("eval")] = make_snode(builtin_eval);
 		global_env->env[ToCode("+")] = make_snode(builtin_plus);
@@ -1116,7 +1117,6 @@ namespace libparen {
 		global_env->env[ToCode("read-line")] = make_snode(builtin_read_line);
 		global_env->env[ToCode("slurp")] = make_snode(builtin_slurp);
 		global_env->env[ToCode("spit")] = make_snode(builtin_spit);
-		global_env->env[ToCode("thread")] = make_snode(builtin_thread);
 		global_env->env[ToCode("join")] = make_snode(builtin_join);
 
 		char library[] = "library.paren";
