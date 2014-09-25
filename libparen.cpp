@@ -422,11 +422,12 @@ namespace libparen {
 				{
 					// evaluate arguments
 					vector<snode> args;
+					environment env2(func->outer_env);
 					args.reserve(n->v_list.size() - 1);
 					for (auto i = n->v_list.begin() + 1; i != n->v_list.end(); i++) {
 						args.push_back(eval(*i, env));
 					}
-					return apply(func, args, env);					
+					return apply(func, args, make_shared<environment>(env2));
 				}
 				default:
 					return nil;
