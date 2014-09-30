@@ -427,7 +427,8 @@ namespace libparen {
 					for (auto i = n->v_list.begin() + 1; i != n->v_list.end(); i++) {
 						args.push_back(eval(*i, env));
 					}
-					return apply(func, args, make_shared<environment>(env2));
+					senvironment senv2(make_shared<environment>(env2));
+					return apply(func, args, senv2);
 				}
 				default:
 					return nil;

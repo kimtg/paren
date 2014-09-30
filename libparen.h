@@ -16,7 +16,7 @@
 #include <memory>
 #include <thread>
 
-#define PAREN_VERSION "1.9.6"
+#define PAREN_VERSION "1.9.7"
 
 namespace libparen {
     using namespace std;
