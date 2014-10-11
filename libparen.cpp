@@ -372,14 +372,18 @@ namespace libparen {
             {
 				if (n->v_list.size() == 0) return n;
                 snode func = compile(n->v_list[0]);                
-                if (func->type == node::T_SYMBOL && func->v_string == "defmacro") { // (defmacro add (a b) (+ a b)) ; define macro
-                    vector<snode> v;
-                    v.push_back(n->v_list[2]);
-                    v.push_back(n->v_list[3]);                        
-                    macros[n->v_list[1]->v_string] = v;
-                    return nil;
-                } else {
-                    if (macros.find(func->v_string) != macros.end()) {
+				if (func->type == node::T_SYMBOL && func->v_string == "defmacro") { // (defmacro add (a b) (+ a b)) ; define macro
+					vector<snode> v;
+					v.push_back(n->v_list[2]);
+					v.push_back(n->v_list[3]);
+					macros[n->v_list[1]->v_string] = v;
+					return nil;
+				}
+				else if (func->type == node::T_SYMBOL && func->v_string == "quote") { // ignore macro
+					return n;
+				}
+                else {
+					if (macros.find(func->v_string) != macros.end()) {
 						snode expanded = macroexpand(n);
                         return compile(expanded);
                     } else {
